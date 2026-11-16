@@ -96,16 +96,14 @@ function paginatedInlineChrome(
 ): Pick<NavigatorPreferences, "pageInlineMargin" | "pageMaxInlineSize"> {
   const layout = config.readerLayout;
   if (layout === "scroll") return { pageInlineMargin: 0 };
-  if (config.isMobile) return { pageInlineMargin: MOBILE_PAGINATED_INLINE_MARGIN };
-  if (layout !== "single") return { pageInlineMargin: 0 };
-  // Desktop single pages fill the pane so turns slide edge to edge; the
-  // margin keeps the resting text column at the host's 72ch width.
+  if (layout !== "single" && !config.isMobile) return { pageInlineMargin: 0 };
+  // Single pages fill the pane so turns slide edge to edge; the margin keeps
+  // the resting text column within the host's 72ch width.
+  const margin = config.isMobile ? MOBILE_PAGINATED_INLINE_MARGIN : DESKTOP_PAGINATED_INLINE_MARGIN;
   const columnWidth = container ? measureReaderColumnWidth(container) : undefined;
   return {
-    pageInlineMargin: DESKTOP_PAGINATED_INLINE_MARGIN,
-    ...(columnWidth
-      ? { pageMaxInlineSize: Math.max(1, columnWidth - DESKTOP_PAGINATED_INLINE_MARGIN * 2) }
-      : {}),
+    pageInlineMargin: margin,
+    ...(columnWidth ? { pageMaxInlineSize: Math.max(1, columnWidth - margin * 2) } : {}),
   };
 }
 
