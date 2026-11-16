@@ -7,11 +7,12 @@ import { useReaderDwell, type ReadingDwellUnit } from "~/hooks/use-reader-dwell"
 import { useAppStore } from "~/lib/themis/provider";
 import { appendHighlightToNotebookRequested } from "~/lib/themis/annotations/annotations-slice";
 
-type SavedHighlight = { id: string; cfiRange: string; text: string };
+type SavedHighlight = { id: string; cfiRange: string; text: string; pageNumber?: number };
 
 interface UsePdfWorkspacePanelsOptions {
   book: BookMeta;
   currentPage: number;
+  chapterLabelForPage: (page: number) => string | null;
   hasRestoredPosition: boolean;
   selectionText?: string;
   pdfDocRef?: React.RefObject<any>;
@@ -25,6 +26,7 @@ interface UsePdfWorkspacePanelsOptions {
 export function usePdfWorkspacePanels({
   book,
   currentPage,
+  chapterLabelForPage,
   hasRestoredPosition,
   selectionText,
   pdfDocRef,
@@ -93,6 +95,14 @@ export function usePdfWorkspacePanels({
     };
   }, [book.id, removeHighlight, highlightDeleteMap]);
 
+  const highlightLocation = useCallback(
+    (highlight: SavedHighlight) => {
+      const page = highlight.pageNumber ?? currentPage;
+      return { chapter: chapterLabelForPage(page), page };
+    },
+    [chapterLabelForPage, currentPage],
+  );
+
   const handleSaveHighlight = useCallback(async () => {
     const highlight = await saveHighlightFromPopover();
     if (!highlight) return;
@@ -100,6 +110,7 @@ export function usePdfWorkspacePanels({
       highlightId: highlight.id,
       cfiRange: highlight.cfiRange,
       text: highlight.text,
+      ...highlightLocation(highlight),
     };
     const appendFn = notebookCallbackMap.current.get(book.id);
     if (appendFn) {
@@ -111,7 +122,7 @@ export function usePdfWorkspacePanels({
         console.error("Failed to append highlight to notebook:", error),
       ),
     );
-  }, [saveHighlightFromPopover, notebookCallbackMap, book.id, store]);
+  }, [saveHighlightFromPopover, notebookCallbackMap, book.id, highlightLocation, store]);
 
   const handleAskQuestion = useCallback(async () => {
     try {
@@ -122,6 +133,7 @@ export function usePdfWorkspacePanels({
         highlightId: highlight.id,
         cfiRange: highlight.cfiRange,
         text: highlight.text,
+        ...highlightLocation(highlight),
       };
       const editorCallbacks = notebookEditorCallbackMap.current.get(book.id);
       if (editorCallbacks) {
@@ -152,6 +164,7 @@ export function usePdfWorkspacePanels({
     book,
     currentPage,
     dismissPopovers,
+    highlightLocation,
     notebookEditorCallbackMap,
     pendingHighlightPillMap,
     saveHighlightFromPopover,

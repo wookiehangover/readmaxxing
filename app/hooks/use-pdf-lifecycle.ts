@@ -38,6 +38,7 @@ export interface UsePdfLifecycleConfig {
 export interface UsePdfLifecycleReturn {
   toc: TocEntry[];
   currentChapterLabel: string | null;
+  chapterLabelForPage: (page: number) => string | null;
   currentPage: number;
   totalPages: number;
   bookProgress: number;
@@ -623,10 +624,15 @@ export function usePdfLifecycle(config: UsePdfLifecycleConfig): UsePdfLifecycleR
 
   const bookProgress = totalPages > 0 ? (currentPage / totalPages) * 100 : 0;
   const currentChapterLabel = pdfChapterLabelForPage(chapterStarts, currentPage);
+  const chapterLabelForPage = useCallback(
+    (page: number) => pdfChapterLabelForPage(chapterStarts, page),
+    [chapterStarts],
+  );
 
   return {
     toc,
     currentChapterLabel,
+    chapterLabelForPage,
     currentPage,
     totalPages,
     bookProgress,
