@@ -110,11 +110,11 @@ describe("legacy migration", () => {
     for (const k of LOCAL_UI_SETTINGS_KEYS) {
       expect(syncedRaw).not.toHaveProperty(k);
     }
-    expect(syncedRaw.theme).toBe("dark");
     // updatedAt is removed to prevent legacy timestamps from blocking LWW merges
     expect(syncedRaw.updatedAt).toBeUndefined();
 
     const localRaw = JSON.parse(localStorage.getItem(LOCAL_UI_STORAGE_KEY)!);
+    expect(localRaw.theme).toBe("dark");
     expect(localRaw.fontSize).toBe(120);
     expect(localRaw.sidebarCollapsed).toBe(true);
     expect(localRaw.pdfLayout).toBe("two-page");
@@ -140,9 +140,9 @@ describe("legacy migration", () => {
     // After migration, updatedAt should be removed so remote synced settings
     // can be applied even if they have older timestamps
     expect(syncedRaw.updatedAt).toBeUndefined();
-    expect(syncedRaw.theme).toBe("light");
-    expect(syncedRaw.colorTheme).toBe("default");
-    // UI fields should be in local bucket
+    // Theme and UI fields should be in local bucket
+    expect(syncedRaw.theme).toBeUndefined();
+    expect(syncedRaw.colorTheme).toBeUndefined();
     expect(syncedRaw.fontSize).toBeUndefined();
     expect(syncedRaw.lineHeight).toBeUndefined();
   });
@@ -211,18 +211,13 @@ describe("normalizeLegacyFontSize (via getSettings)", () => {
 });
 
 describe("saveSettings", () => {
-  it("writes synced fields to the synced bucket and records a change", () => {
-    saveSettings({ ...defaultSettings, theme: "dark" });
-    const synced = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
-    expect(synced.theme).toBe("dark");
-    expect(synced.updatedAt).toEqual(expect.any(Number));
-    for (const k of LOCAL_UI_SETTINGS_KEYS) {
-      expect(synced).not.toHaveProperty(k);
-    }
-    expect(recordChange).toHaveBeenCalledTimes(1);
-    expect(recordChange).toHaveBeenCalledWith(
-      expect.objectContaining({ entity: "settings", entityId: "user-settings" }),
-    );
+  it("keeps theme on this device without recording a sync change", () => {
+    saveSettings({ ...defaultSettings, theme: "dark", colorTheme: "nord" });
+    const local = JSON.parse(localStorage.getItem(LOCAL_UI_STORAGE_KEY)!);
+    expect(local.theme).toBe("dark");
+    expect(local.colorTheme).toBe("nord");
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(recordChange).not.toHaveBeenCalled();
   });
 
   it("writes local UI fields to the local bucket without recording a change", () => {
@@ -240,24 +235,6 @@ describe("saveSettings", () => {
       expect(local).not.toHaveProperty(k);
     }
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-    expect(recordChange).not.toHaveBeenCalled();
-  });
-
-  it("records only once for a mixed synced+local update", () => {
-    saveSettings({ ...defaultSettings, theme: "dark", sidebarCollapsed: true });
-    expect(recordChange).toHaveBeenCalledTimes(1);
-    const syncedArg = vi.mocked(recordChange).mock.calls[0][0].data as Record<string, unknown>;
-    expect(syncedArg).not.toHaveProperty("sidebarCollapsed");
-    expect(syncedArg.theme).toBe("dark");
-  });
-
-  it("does not stamp updatedAt when only local fields change", () => {
-    saveSettings({ ...defaultSettings, theme: "dark" });
-    const stampedFirst = JSON.parse(localStorage.getItem(STORAGE_KEY)!).updatedAt;
-    vi.mocked(recordChange).mockClear();
-    saveSettings({ ...defaultSettings, theme: "dark", sidebarCollapsed: true });
-    const stampedSecond = JSON.parse(localStorage.getItem(STORAGE_KEY)!).updatedAt;
-    expect(stampedSecond).toBe(stampedFirst);
     expect(recordChange).not.toHaveBeenCalled();
   });
 
@@ -309,11 +286,7 @@ describe("saveSettings", () => {
     expect(localRaw.fontSize).toBe(110);
     expect(localRaw.fontWeight).toBe(500);
 
-    const syncedRaw = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
-    expect(syncedRaw).not.toHaveProperty("fontFamily");
-    expect(syncedRaw).not.toHaveProperty("fontSize");
-    expect(syncedRaw).not.toHaveProperty("fontWeight");
-    expect(syncedRaw).not.toHaveProperty("lineHeight");
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
 

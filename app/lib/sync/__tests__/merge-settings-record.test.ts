@@ -9,32 +9,22 @@ beforeEach(() => {
 });
 
 describe("mergeSettingsRecord — synced-key filtering", () => {
-  it("drops UI/layout fields from a remote payload and only persists synced keys", async () => {
+  it("ignores device-local theme and UI fields from a remote payload", async () => {
+    localStorage.setItem(SYNCED_KEY, JSON.stringify({ updatedAt: 100 }));
+
     await mergeSettingsRecord({
       settings: {
         theme: "dark",
+        colorTheme: "nord",
         fontSize: 120,
-        // UI/layout fields that older clients may have written into the
-        // server blob — these must never reach localStorage.
         zenMode: true,
-        sidebarCollapsed: true,
-        libraryView: "table",
         readerLayout: "spread",
-        pdfLayout: "two-page",
-        workspaceSortBy: "title",
       },
       updatedAt: 1000,
     });
 
-    const synced = JSON.parse(localStorage.getItem(SYNCED_KEY)!);
-    expect(synced).toEqual({ theme: "dark", updatedAt: 1000 });
-    expect(synced).not.toHaveProperty("fontSize");
-    expect(synced).not.toHaveProperty("zenMode");
-    expect(synced).not.toHaveProperty("sidebarCollapsed");
-    expect(synced).not.toHaveProperty("libraryView");
-    expect(synced).not.toHaveProperty("readerLayout");
-    expect(synced).not.toHaveProperty("pdfLayout");
-    expect(synced).not.toHaveProperty("workspaceSortBy");
+    expect(JSON.parse(localStorage.getItem(SYNCED_KEY)!)).toEqual({ updatedAt: 100 });
+    expect(localStorage.getItem(LOCAL_UI_KEY)).toBeNull();
   });
 
   it("never reads or writes the local UI bucket", async () => {
@@ -61,53 +51,9 @@ describe("mergeSettingsRecord — synced-key filtering", () => {
     });
   });
 
-  it("applies LWW: newer remote wins for synced fields", async () => {
-    localStorage.setItem(
-      SYNCED_KEY,
-      JSON.stringify({ theme: "light", colorTheme: "default", updatedAt: 100 }),
-    );
-
-    await mergeSettingsRecord({
-      settings: { theme: "dark", colorTheme: "nord" },
-      updatedAt: 200,
-    });
-
-    const synced = JSON.parse(localStorage.getItem(SYNCED_KEY)!);
-    expect(synced.theme).toBe("dark");
-    expect(synced.colorTheme).toBe("nord");
-    expect(synced.updatedAt).toBe(200);
-  });
-
-  it("applies LWW: older remote is ignored", async () => {
-    localStorage.setItem(
-      SYNCED_KEY,
-      JSON.stringify({ theme: "dark", colorTheme: "nord", updatedAt: 500 }),
-    );
-
-    await mergeSettingsRecord({
-      settings: { theme: "light", colorTheme: "default", fontSize: 100, zenMode: true },
-      updatedAt: 100,
-    });
-
-    const synced = JSON.parse(localStorage.getItem(SYNCED_KEY)!);
-    expect(synced).toEqual({ theme: "dark", colorTheme: "nord", updatedAt: 500 });
-  });
-
   it("returns silently when remote payload has no settings field", async () => {
     await mergeSettingsRecord({ updatedAt: 1000 });
     expect(localStorage.getItem(SYNCED_KEY)).toBeNull();
-    expect(localStorage.getItem(LOCAL_UI_KEY)).toBeNull();
-  });
-
-  it("writes nothing observable from UI keys when remote carries only UI fields", async () => {
-    await mergeSettingsRecord({
-      settings: { zenMode: true, sidebarCollapsed: true },
-      updatedAt: 1000,
-    });
-
-    const synced = JSON.parse(localStorage.getItem(SYNCED_KEY)!);
-    // Only updatedAt is written; no UI keys leak in.
-    expect(synced).toEqual({ updatedAt: 1000 });
     expect(localStorage.getItem(LOCAL_UI_KEY)).toBeNull();
   });
 });
