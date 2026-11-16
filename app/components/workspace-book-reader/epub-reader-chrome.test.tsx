@@ -94,14 +94,14 @@ function setReaderPaneWidth(width: number) {
 }
 
 describe("EpubReaderToolbar", () => {
-  it("centers and constrains the single-page surface", () => {
+  it("lets the single-page surface fill the pane so page turns reach its edges", () => {
     const surface = renderReaderSurface("single");
 
     for (const width of [927, 928]) {
       setReaderPaneWidth(width);
-      expect(surface.classList).toContain("mx-auto");
-      expect(surface.classList).toContain("max-w-[72ch]");
+      expect(surface.classList).not.toContain("max-w-[72ch]");
       expect(surface.classList).not.toContain("max-w-[calc(144ch+64px)]");
+      expect(surface.classList).not.toContain("px-10");
     }
   });
 

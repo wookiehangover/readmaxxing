@@ -75,6 +75,39 @@ export type { TocNavigationTarget } from "~/lib/epub/successor-toc";
 
 const LAYOUT_POSITION_GUARD_MS = 4000;
 const MOBILE_PAGINATED_INLINE_MARGIN = 40;
+const DESKTOP_PAGINATED_INLINE_MARGIN = 64;
+const READER_COLUMN_MAX_CH = 72;
+
+/** Width of the host's `72ch` reading column, measured in the reader pane's font. */
+function measureReaderColumnWidth(container: HTMLElement): number | undefined {
+  const host = container.parentElement;
+  if (!host) return undefined;
+  const probe = host.ownerDocument.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:${READER_COLUMN_MAX_CH}ch`;
+  host.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width > 0 ? width : undefined;
+}
+
+function paginatedInlineChrome(
+  config: UseEpubLifecycleConfig,
+  container: HTMLElement | null,
+): Pick<NavigatorPreferences, "pageInlineMargin" | "pageMaxInlineSize"> {
+  const layout = config.readerLayout;
+  if (layout === "scroll") return { pageInlineMargin: 0 };
+  if (config.isMobile) return { pageInlineMargin: MOBILE_PAGINATED_INLINE_MARGIN };
+  if (layout !== "single") return { pageInlineMargin: 0 };
+  // Desktop single pages fill the pane so turns slide edge to edge; the
+  // margin keeps the resting text column at the host's 72ch width.
+  const columnWidth = container ? measureReaderColumnWidth(container) : undefined;
+  return {
+    pageInlineMargin: DESKTOP_PAGINATED_INLINE_MARGIN,
+    ...(columnWidth
+      ? { pageMaxInlineSize: Math.max(1, columnWidth - DESKTOP_PAGINATED_INLINE_MARGIN * 2) }
+      : {}),
+  };
+}
 
 function hasLayoutSize(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
@@ -175,13 +208,16 @@ export interface UseEpubLifecycleReturn {
   latestCfiRef: React.MutableRefObject<string | null>;
 }
 
-function readerPreferences(config: UseEpubLifecycleConfig): NavigatorPreferences {
+function readerPreferences(
+  config: UseEpubLifecycleConfig,
+  container: HTMLElement | null,
+): NavigatorPreferences {
   const layout = config.readerLayout;
   const theme = resolveTheme(config.theme);
   return {
     flow: layout === "scroll" ? "scrolled" : "paginated",
     spread: layout === "spread" ? "double" : "single",
-    pageInlineMargin: config.isMobile && layout !== "scroll" ? MOBILE_PAGINATED_INLINE_MARGIN : 0,
+    ...paginatedInlineChrome(config, container),
     pageTurnAnimation: layout === "scroll" ? "none" : "slide",
     pageTurnDurationMs: config.pageTurnAnimation === "hand" ? 650 : 250,
     fontFamily: config.fontFamily,
@@ -189,8 +225,8 @@ function readerPreferences(config: UseEpubLifecycleConfig): NavigatorPreferences
     lineHeight: config.lineHeight,
     theme,
     // Page chrome is layout geometry, not the user's typography margin setting.
-    // Mobile single-page insets live inside the full-width iframe; desktop and
-    // scroll insets remain on the host surface.
+    // Single-page insets live inside the full-width iframe; spread and scroll
+    // insets remain on the host surface.
     preferenceCss: `${getTypographyCss(
       config.fontFamily,
       config.fontSize,
@@ -616,13 +652,17 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
         );
         review = new ReviewNavigation(store, bookId, readerId, source, () => {
           const rect = container.getBoundingClientRect();
-          return JSON.stringify([readerPreferences(configRef.current), rect.width, rect.height]);
+          return JSON.stringify([
+            readerPreferences(configRef.current, container),
+            rect.width,
+            rect.height,
+          ]);
         });
         reviewNavigation.current = review;
       }
       const navigator = createNavigator(publication, {
         container,
-        preferences: readerPreferences(configRef.current),
+        preferences: readerPreferences(configRef.current, container),
         security: { resourceProvider: provider },
         navigationPolicy: review ?? undefined,
         pageTurnEffect: (direction) => {
@@ -865,12 +905,13 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
     if (!navigator) return;
     markLayoutChangeInProgress();
     void navigator
-      .setPreferences(readerPreferences(config))
+      .setPreferences(readerPreferences(config, containerRef.current))
       .catch((error) => console.error("Failed to update reader preferences", error));
   }, [
     config.fontFamily,
     config.fontSize,
     config.fontWeight,
+    config.isMobile,
     config.lineHeight,
     config.readerLayout,
     config.pageTurnAnimation,

@@ -19,6 +19,8 @@ export interface NavigatorPreferences {
   readonly minSpreadWidth?: number;
   /** Resting inline margin inside a single-page paginated viewport. */
   readonly pageInlineMargin?: number;
+  /** Widest single-page text column; extra viewport width becomes inline margin. */
+  readonly pageMaxInlineSize?: number;
   readonly pageTurnAnimation?: "none" | "slide";
   readonly pageTurnDurationMs?: number;
 }
