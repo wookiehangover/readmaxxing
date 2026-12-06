@@ -1,13 +1,7 @@
-import { createStore, get, set } from "idb-keyval";
+import { get, set } from "idb-keyval";
 import type { UseStore } from "idb-keyval";
 import { StorageError } from "~/lib/errors";
-
-let _locationsStore: ReturnType<typeof createStore> | null = null;
-
-function getLocationsStore() {
-  if (!_locationsStore) _locationsStore = createStore("ebook-reader-locations", "locations");
-  return _locationsStore;
-}
+import { getLocationsStore } from "~/lib/sync/stores";
 
 export interface LocationCacheServiceStores {
   readonly locationsStore: UseStore;

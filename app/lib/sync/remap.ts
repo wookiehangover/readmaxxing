@@ -1,9 +1,6 @@
 import { get, set, del, entries } from "idb-keyval";
 import type { UseStore } from "idb-keyval";
-import {
-  getChapterUploadCacheStore,
-  remapChapterUploadCache,
-} from "~/lib/stores/chapter-upload-cache-store";
+import { remapChapterUploadCache } from "~/lib/stores/chapter-upload-cache-store";
 import { isWellFormedEntry } from "./idb-entry";
 import { appendOnlyMerge, lwwMerge } from "./merge";
 import {
@@ -11,6 +8,7 @@ import {
   getBookmarkStore,
   getBookDataStore,
   getBookStore,
+  getChapterUploadCacheStore,
   getChatSessionStore,
   getHighlightStore,
   getNotebookStore,

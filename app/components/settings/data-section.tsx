@@ -21,29 +21,8 @@ import {
 } from "~/components/ui/select";
 import { useAuth } from "~/lib/context/auth-context";
 import { exportBookData } from "~/lib/export/data-export";
+import { indexedDatabaseNames } from "~/lib/sync/stores";
 import { useAppStore } from "~/lib/themis/provider";
-
-const KNOWN_INDEXED_DB_NAMES = [
-  "ebook-reader-db",
-  "ebook-reader-book-data",
-  "ebook-reader-positions",
-  "ebook-reader-remote-positions",
-  "ebook-reader-reading-history",
-  "ebook-reader-highlights",
-  "ebook-reader-bookmarks",
-  "ebook-reader-notebooks",
-  "ebook-reader-chat-sessions",
-  "ebook-reader-active-session",
-  "ebook-reader-chats",
-  "ebook-reader-sync-flags",
-  "ebook-reader-changelog",
-  "ebook-reader-sync-cursors",
-  "ebook-reader-chapter-uploads",
-  "ebook-reader-workspace",
-  "workspace-last-opened-db",
-  "ebook-reader-book-prefs",
-  "ebook-reader-locations",
-] as const;
 
 function deleteDatabase(name: string): Promise<"ok" | "blocked"> {
   return new Promise((resolve, reject) => {
@@ -63,9 +42,9 @@ async function clearIndexedDB(): Promise<{ blocked: boolean }> {
   if (typeof indexedDB.databases === "function") {
     const dbs = await indexedDB.databases();
     const discovered = dbs.map((db) => db.name).filter((name): name is string => Boolean(name));
-    names = [...new Set([...discovered, ...KNOWN_INDEXED_DB_NAMES])];
+    names = [...new Set([...discovered, ...indexedDatabaseNames])];
   } else {
-    names = [...KNOWN_INDEXED_DB_NAMES];
+    names = [...indexedDatabaseNames];
   }
 
   const results = await Promise.all(names.map(deleteDatabase));
