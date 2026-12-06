@@ -36,7 +36,6 @@ describe("mergeSettingsRecord — synced-key filtering", () => {
     await mergeSettingsRecord({
       settings: {
         theme: "dark",
-        // Server blob also carries stale UI fields — must be ignored.
         zenMode: false,
         sidebarCollapsed: false,
       },

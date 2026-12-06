@@ -97,7 +97,6 @@ describe("runInitialSyncIfNeeded — chat backfill", () => {
 
     expect(sessionChanges).toHaveLength(1);
     expect(sessionChanges[0].entityId).toBe("session-1");
-    // Session metadata is recorded without the `messages` array.
     expect((sessionChanges[0].data as { messages?: unknown }).messages).toBeUndefined();
 
     expect(messageChanges).toHaveLength(0);
