@@ -45,6 +45,17 @@ export async function getSession(sessionId: string): Promise<SessionRow | null> 
   return result.rows[0];
 }
 
+export async function renewSession(sessionId: string, expiresAt: Date): Promise<boolean> {
+  const pool = getPool();
+  const result = await pool.query(sql`
+    UPDATE readmax.session
+    SET expires_at = ${expiresAt.toISOString()}
+    WHERE id = ${sessionId}
+      AND expires_at > NOW()
+  `);
+  return (result.rowCount ?? 0) > 0;
+}
+
 export async function deleteSession(sessionId: string): Promise<boolean> {
   const pool = getPool();
   const result = await pool.query(sql`
