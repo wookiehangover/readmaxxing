@@ -1,5 +1,6 @@
-import { createStore, get, update } from "idb-keyval";
+import { get, update } from "idb-keyval";
 import type { FontWeight } from "~/lib/settings";
+import { getBookPreferencesStore } from "~/lib/sync/stores";
 
 export interface BookPreferences {
   fontFamily?: string;
@@ -11,17 +12,14 @@ export interface BookPreferences {
   pdfLayout?: "original" | "fit-height" | "fit-width" | "two-page" | "continuous";
 }
 
-let _store: ReturnType<typeof createStore> | null = null;
-
-function getStore() {
-  if (!_store) _store = createStore("ebook-reader-book-prefs", "prefs");
-  return _store;
-}
-
 export async function getBookPreferences(bookId: string): Promise<BookPreferences | undefined> {
-  return get<BookPreferences>(bookId, getStore());
+  return get<BookPreferences>(bookId, getBookPreferencesStore());
 }
 
 export async function saveBookPreferences(bookId: string, prefs: BookPreferences): Promise<void> {
-  return update<BookPreferences>(bookId, (current) => ({ ...current, ...prefs }), getStore());
+  return update<BookPreferences>(
+    bookId,
+    (current) => ({ ...current, ...prefs }),
+    getBookPreferencesStore(),
+  );
 }

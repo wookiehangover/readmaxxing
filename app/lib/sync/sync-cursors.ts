@@ -1,13 +1,6 @@
-import { createStore, get, set, clear } from "idb-keyval";
-import type { UseStore } from "idb-keyval";
+import { get, set, clear } from "idb-keyval";
 import type { EntityType, SyncCursor } from "./types";
-
-let _cursorStore: ReturnType<typeof createStore> | null = null;
-
-function getCursorStore(): UseStore {
-  if (!_cursorStore) _cursorStore = createStore("ebook-reader-sync-cursors", "cursors");
-  return _cursorStore;
-}
+import { getCursorStore } from "./stores";
 
 export async function getCursor(entityType: EntityType): Promise<string | null> {
   const value = await get<string>(entityType, getCursorStore());

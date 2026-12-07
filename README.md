@@ -1,12 +1,11 @@
 # Ebook Reader
 
-A browser-based ebook and PDF reader. Drag and drop `.epub` or `.pdf` files (or import from the Standard Ebooks catalog), browse with `LibraryFrame`, read with `ReadingShell`, and keep books, positions, highlights, and notebooks offline in IndexedDB. Optionally sign in with a passkey to sync across devices and use AI chat.
+A browser-based ebook and PDF reader. Drag and drop `.epub` or `.pdf` files (or import from the Standard Ebooks catalog), and keep books, positions, highlights, and notebooks offline in IndexedDB. Optionally sign in with a passkey to sync across devices and use AI chat.
 
 ## Features
 
 - **Drag-and-drop loading** — drop `.epub` or `.pdf` files anywhere on the page
 - **Local-first storage** — books, positions, highlights, notebooks, and settings in IndexedDB
-- **Reading and library shells** — `ReadingShell` pairs the reader with Notes, Discuss, and Outline; `LibraryFrame` hosts browsing and imports
 - **Reading layouts** — single page, two-page spread, or continuous scroll
 - **Typography controls** — font family, size, line height, and dark/sepia themes
 - **Reading progress** — publisher page numbers when available, otherwise character-based locations
@@ -17,32 +16,6 @@ A browser-based ebook and PDF reader. Drag and drop `.epub` or `.pdf` files (or 
 - **Share links** — read-only public shares of a book, position, notebook, and chats
 - **Cross-device sync** — passkey sign-in syncs library data; binaries via Vercel Blob
 - **Passkey authentication** — passwordless WebAuthn (self-hosted)
-
-## Tech stack
-
-- [React Router v7](https://reactrouter.com/) (framework mode)
-- [TypeScript](https://typescriptlang.org/)
-- [Tailwind CSS v4](https://tailwindcss.com/)
-- [shadcn/ui](https://ui.shadcn.com/) (Base UI)
-- [`@readmaxxing/epub-successor`](./packages/epub-successor/) — vendored EPUB 2/3 parsing and rendering
-- [pdfjs-dist](https://mozilla.github.io/pdf.js/) — PDF rendering
-- [TipTap](https://tiptap.dev/) — notebooks
-- [idb-keyval](https://github.com/jakearchibald/idb-keyval) — IndexedDB storage
-- [Effect.ts](https://effect.website/) — typed services and errors
-- [pg](https://github.com/brianc/node-postgres) + [pg-sql](https://github.com/calebmer/pg-sql) — Postgres
-- [@simplewebauthn/server](https://simplewebauthn.dev/) + [@simplewebauthn/browser](https://simplewebauthn.dev/) — WebAuthn
-- [@vercel/blob](https://vercel.com/docs/storage/vercel-blob) — cloud file storage
-
-## Monorepo
-
-This repository is a pnpm workspace (`pnpm-workspace.yaml`).
-
-| Path                                                    | Package                       | Role                        |
-| ------------------------------------------------------- | ----------------------------- | --------------------------- |
-| app root                                                | `repo`                        | React Router web app        |
-| [`packages/epub-successor`](./packages/epub-successor/) | `@readmaxxing/epub-successor` | EPUB engine used by the app |
-
-The EPUB package is private (`workspace:*`). See its [README](./packages/epub-successor/README.md) for API usage, security model, and package-level scripts (`demo`, `e2e`, fixtures).
 
 ## Getting started
 
@@ -84,13 +57,7 @@ All environment variables are optional for offline reading. Sync and related fea
 
 ## Database setup
 
-The app uses a `readmax` Postgres schema. Apply the schema files in order:
-
-```bash
-psql $DATABASE_URL -f database/readmax/core.sql
-```
-
-Migrations are in `database/migrations/` — apply them sequentially.
+Provision the database with [the database setup guide](./database/README.md).
 
 ## Scripts
 
@@ -118,14 +85,10 @@ pnpm --filter @readmaxxing/epub-successor e2e
 pnpm vitest run packages/epub-successor
 ```
 
-## Documentation
+## Package and test guides
 
-| Doc                                                                      | Contents                                |
-| ------------------------------------------------------------------------ | --------------------------------------- |
-| [docs/architecture.md](./docs/architecture.md)                           | Workspace, storage, sync, chat, sharing |
-| [docs/effect-conventions.md](./docs/effect-conventions.md)               | Effect.ts services and errors           |
-| [packages/epub-successor/README.md](./packages/epub-successor/README.md) | EPUB engine API, security, scripts      |
-| [AGENTS.md](./AGENTS.md)                                                 | Agent/developer conventions             |
+- [EPUB engine API and examples](./packages/epub-successor/README.md)
+- [Browser tests](./e2e/README.md)
 
 ## Troubleshooting sync
 

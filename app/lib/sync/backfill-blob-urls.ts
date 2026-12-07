@@ -1,17 +1,10 @@
-import { createStore, entries } from "idb-keyval";
-import type { UseStore } from "idb-keyval";
+import { entries } from "idb-keyval";
 import type { BookMeta } from "~/lib/stores/book-store";
 import { recordChange } from "./change-log";
 import { isWellFormedEntry } from "./idb-entry";
+import { getBookStore } from "./stores";
 
 const BACKFILL_FLAG_KEY = "readmax:blob-url-backfill:v1";
-
-let _bookStore: UseStore | null = null;
-
-function getBookStore(): UseStore {
-  if (!_bookStore) _bookStore = createStore("ebook-reader-db", "books");
-  return _bookStore;
-}
 
 export async function runBlobUrlBackfillIfNeeded(): Promise<void> {
   if (typeof localStorage === "undefined") return;

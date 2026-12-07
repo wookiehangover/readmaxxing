@@ -61,7 +61,7 @@ const noComments = {
           context.report({
             loc: comment.loc,
             message:
-              "Comments are not allowed. Make the code say it, record decisions in docs/adr/, or file an issue for a workaround. See .claude/skills/delete-comment/SKILL.md.",
+              "Express the behavior in code or a regression test. Use the commit message for the decision rationale.",
           });
         }
       },

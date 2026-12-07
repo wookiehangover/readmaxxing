@@ -1,13 +1,7 @@
-import { createStore, get, set, keys } from "idb-keyval";
+import { get, set, keys } from "idb-keyval";
 import type { UseStore } from "idb-keyval";
 import { WorkspaceError } from "~/lib/errors";
-
-let _lastOpenedStore: ReturnType<typeof createStore> | null = null;
-
-function getLastOpenedStore() {
-  if (!_lastOpenedStore) _lastOpenedStore = createStore("workspace-last-opened-db", "last-opened");
-  return _lastOpenedStore;
-}
+import { getLastOpenedStore } from "~/lib/sync/stores";
 
 export interface WorkspaceServiceStores {
   readonly lastOpenedStore: UseStore;

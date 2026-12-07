@@ -27,7 +27,15 @@ export default defineConfig({
   jsPlugins: [
     { name: "themis", specifier: "./scripts/themis-oxlint-plugin.mjs" },
     { name: "comments", specifier: "./scripts/no-comments-oxlint-plugin.mjs" },
+    { name: "app-architecture", specifier: "./scripts/app-architecture-oxlint-plugin.mjs" },
   ],
   rules: { "comments/no-comments": "error" },
-  overrides: themisOverrides,
+  overrides: [
+    ...themisOverrides,
+    {
+      files: ["app/**/*.{ts,tsx}"],
+      excludeFiles: ["app/**/*.test.{ts,tsx}", "app/**/__tests__/**"],
+      rules: { "app-architecture/boundaries": "error" },
+    },
+  ],
 });
