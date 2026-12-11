@@ -80,7 +80,6 @@ beforeEach(() => {
     blobs.push(blob);
     return `blob:${location.origin}/${blobs.length}`;
   });
-  // Inline the fixture without enabling external iframe loads in Happy DOM.
   vi.spyOn(HTMLIFrameElement.prototype, "src", "set").mockImplementation(function (
     this: HTMLIFrameElement,
     src: string,

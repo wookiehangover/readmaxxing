@@ -6,7 +6,7 @@ Decisions that used to live in code comments. One file per area. Add new decisio
 | -------------------------- | --------------------- | --------- |
 | [0001](0001-sync.md)       | Sync                  | 74        |
 | [0002](0002-storage.md)    | Local storage         | 19        |
-| [0003](0003-auth.md)       | Authentication        | 16        |
+| [0003](0003-auth.md)       | Authentication        | 17        |
 | [0004](0004-epub.md)       | EPUB rendering        | 54        |
 | [0005](0005-pdf.md)        | PDF rendering         | 13        |
 | [0006](0006-reader-ui.md)  | Reader and library UI | 49        |
