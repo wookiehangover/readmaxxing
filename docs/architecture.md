@@ -35,7 +35,7 @@ PDFs render via pdfjs (`app/lib/pdf/`, `app/components/workspace-pdf-reader.tsx`
 
 ## Settings & reading positions
 
-- Reader settings (theme, layout mode, fonts, sizes, split ratio) live in localStorage via `useSettings()` / `getSettings()` in `app/lib/settings.ts`.
+- Reader settings (theme, layout mode, fonts, sizes, split ratio) live in localStorage via `useSettings()` / `getSettings()` in `app/lib/settings.ts`. They are per-device; the `settings` sync entity currently carries no fields.
 - Reading positions are stored per-book in IndexedDB as `{ cfi, updatedAt }` LWW records (`app/lib/stores/position-store.ts`); epub uses a CFI string, pdf a `page:N` pseudo-CFI.
 
 ## Sync

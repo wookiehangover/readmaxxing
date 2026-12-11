@@ -2,6 +2,7 @@ import { createContext, useContext, useRef, useCallback, useMemo, type ReactNode
 import type { TocEntry } from "~/lib/context/reader-context";
 import type { BookMeta } from "~/lib/stores/book-store";
 import type { JSONContent } from "@tiptap/react";
+import type { HighlightReferenceAttrs } from "~/lib/editor/tiptap-highlight-node";
 
 export interface NotebookEditorCallbacks {
   appendContent: (nodes: JSONContent[]) => void;
@@ -30,7 +31,7 @@ export interface WorkspaceContextValue {
   tocMap: React.MutableRefObject<Map<string, TocEntry[]>>;
   tocNavigationMap: React.MutableRefObject<Map<string, (href: string) => void>>;
   notebookCallbackMap: React.MutableRefObject<
-    Map<string, (attrs: { highlightId: string; cfiRange: string; text: string }) => void>
+    Map<string, (attrs: HighlightReferenceAttrs) => void>
   >;
   tocChangeListener: React.MutableRefObject<(() => void) | null>;
   fileInputRef: React.MutableRefObject<HTMLInputElement | null>;

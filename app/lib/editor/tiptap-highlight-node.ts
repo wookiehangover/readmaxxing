@@ -6,6 +6,8 @@ export interface HighlightReferenceAttrs {
   highlightId: string;
   cfiRange: string;
   text: string;
+  chapter?: string | null;
+  page?: number | null;
 }
 
 declare module "@tiptap/react" {
@@ -28,6 +30,7 @@ export const HighlightReference = Node.create<
   name: "highlightReference",
   group: "block",
   atom: true,
+  draggable: true,
 
   addStorage() {
     return {
@@ -41,6 +44,14 @@ export const HighlightReference = Node.create<
       highlightId: { default: null },
       cfiRange: { default: null },
       text: { default: "" },
+      chapter: { default: null },
+      page: {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const page = Number(element.getAttribute("page"));
+          return Number.isInteger(page) && page > 0 ? page : null;
+        },
+      },
     };
   },
 
@@ -49,7 +60,7 @@ export const HighlightReference = Node.create<
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-highlight-reference": "" }), 0];
+    return ["div", mergeAttributes(HTMLAttributes, { "data-highlight-reference": "" })];
   },
 
   addCommands() {

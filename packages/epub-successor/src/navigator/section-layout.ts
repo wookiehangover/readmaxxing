@@ -4,6 +4,7 @@ import {
   clearPaginatedLayout,
   effectivePagesPerSpread,
   measurePaginatedLayout,
+  resolvePageInlineMargin,
   restoreElementAnchor,
   snapToSpread,
   type PaginatedLayoutState,
@@ -168,7 +169,11 @@ export async function settleSection(
       pagesPerSpread,
       options.direction,
       undefined,
-      options.preferences.pageInlineMargin,
+      resolvePageInlineMargin(
+        viewport.width,
+        options.preferences.pageInlineMargin,
+        options.preferences.pageMaxInlineSize,
+      ),
     );
     restoreElementAnchor(target);
     const fonts = document.fonts?.ready;

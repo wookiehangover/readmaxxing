@@ -138,21 +138,15 @@ describe("runInitialSyncIfNeeded — chat backfill", () => {
 });
 
 describe("runInitialSyncIfNeeded — settings backfill", () => {
-  it("only enqueues synced fields and drops UI/layout fields from the legacy blob", async () => {
+  it("does not enqueue device-local theme or UI fields from the legacy blob", async () => {
     localStorage.setItem(
       "app-settings",
       JSON.stringify({
         theme: "dark",
-        fontSize: 120,
-        fontFamily: "Merriweather",
-        lineHeight: 1.7,
         colorTheme: "nord",
+        fontSize: 120,
         zenMode: true,
-        sidebarCollapsed: true,
-        libraryView: "table",
         readerLayout: "spread",
-        pdfLayout: "two-page",
-        workspaceSortBy: "title",
         updatedAt: 4242,
       }),
     );
@@ -160,25 +154,7 @@ describe("runInitialSyncIfNeeded — settings backfill", () => {
     await runInitialSyncIfNeeded();
 
     const changes = await getUnsyncedChanges();
-    const settingsChanges = changes.filter((c) => c.entity === "settings");
-    expect(settingsChanges).toHaveLength(1);
-
-    const data = settingsChanges[0].data as Record<string, unknown>;
-    expect(data).toEqual({
-      theme: "dark",
-      colorTheme: "nord",
-      updatedAt: 4242,
-    });
-    expect(data).not.toHaveProperty("fontSize");
-    expect(data).not.toHaveProperty("fontFamily");
-    expect(data).not.toHaveProperty("lineHeight");
-    expect(data).not.toHaveProperty("zenMode");
-    expect(data).not.toHaveProperty("sidebarCollapsed");
-    expect(data).not.toHaveProperty("libraryView");
-    expect(data).not.toHaveProperty("readerLayout");
-    expect(data).not.toHaveProperty("pdfLayout");
-    expect(data).not.toHaveProperty("workspaceSortBy");
-    expect(settingsChanges[0].timestamp).toBe(4242);
+    expect(changes.filter((c) => c.entity === "settings")).toHaveLength(0);
   });
 
   it("records no settings change when the legacy blob has only UI fields", async () => {

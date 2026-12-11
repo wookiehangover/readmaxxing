@@ -47,7 +47,9 @@ const colorThemeVarsJson = JSON.stringify(
 const themeScript = `
 (function() {
   try {
-    var s = JSON.parse(localStorage.getItem('app-settings') || '{}');
+    var legacy = JSON.parse(localStorage.getItem('app-settings') || '{}');
+    var local = JSON.parse(localStorage.getItem('app-ui-settings') || '{}');
+    var s = { theme: local.theme || legacy.theme, colorTheme: local.colorTheme || legacy.colorTheme };
     var t = s.theme || 'system';
     var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');

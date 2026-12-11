@@ -17,10 +17,6 @@ const LegacyFontSize = z.preprocess((val) => {
 }, z.number());
 
 export const SyncedSettingsSchema = z.object({
-  theme: z.enum(["light", "dark", "system"]).default("system"),
-  colorTheme: z
-    .enum(["default", "dracula", "nord", "rose-pine", "tokyo-night", "solarized"])
-    .default("default"),
   updatedAt: z.number().optional(),
 });
 
@@ -34,6 +30,10 @@ export function clampFocusedSplitRatio(v: number): number {
 }
 
 export const LocalUISettingsSchema = z.object({
+  theme: z.enum(["light", "dark", "system"]).default("system"),
+  colorTheme: z
+    .enum(["default", "dracula", "nord", "rose-pine", "tokyo-night", "solarized"])
+    .default("default"),
   readerLayout: z.enum(["single", "spread", "scroll"]).default("single"),
   pdfLayout: z
     .enum(["original", "fit-height", "fit-width", "two-page", "continuous"])
@@ -62,12 +62,14 @@ export type SyncedSettings = z.infer<typeof SyncedSettingsSchema>;
 export type LocalUISettings = z.infer<typeof LocalUISettingsSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 
-export const SYNCED_SETTINGS_KEYS = [
-  "theme",
-  "colorTheme",
-] as const satisfies readonly (keyof SyncedSettings)[];
+export const SYNCED_SETTINGS_KEYS = [] as const satisfies readonly Exclude<
+  keyof SyncedSettings,
+  "updatedAt"
+>[];
 
 export const LOCAL_UI_SETTINGS_KEYS = [
+  "theme",
+  "colorTheme",
   "readerLayout",
   "pdfLayout",
   "sidebarCollapsed",

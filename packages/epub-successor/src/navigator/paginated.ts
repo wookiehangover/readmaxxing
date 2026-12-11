@@ -191,6 +191,16 @@ export function pageChromeInsets(
   };
 }
 
+export function resolvePageInlineMargin(
+  viewportWidth: number,
+  pageInlineMargin = 0,
+  pageMaxInlineSize?: number,
+): number {
+  const margin = Number.isFinite(pageInlineMargin) ? Math.max(0, pageInlineMargin) : 0;
+  if (pageMaxInlineSize === undefined || !Number.isFinite(pageMaxInlineSize)) return margin;
+  return Math.max(margin, Math.floor((viewportWidth - Math.max(1, pageMaxInlineSize)) / 2));
+}
+
 export function applyPaginatedLayout(
   document: Document,
   viewport: Readonly<{ width: number; height: number }>,

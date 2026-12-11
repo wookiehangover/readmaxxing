@@ -256,6 +256,7 @@ export async function mergeSettingsRecord(record: Record<string, unknown>): Prom
   for (const key of SYNCED_SETTINGS_KEYS) {
     if (key in remoteSettings) filteredRemote[key] = remoteSettings[key];
   }
+  if (Object.keys(filteredRemote).length === 0) return;
 
   const STORAGE_KEY = "app-settings";
   let local: Record<string, unknown> = {};

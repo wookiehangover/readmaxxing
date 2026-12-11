@@ -70,7 +70,9 @@ function OutlineIncrementView({ node, editor }: ReactNodeViewProps) {
 }
 
 function HighlightReferenceView({ node, editor, deleteNode }: ReactNodeViewProps) {
-  const { text, cfiRange, highlightId } = node.attrs as HighlightReferenceAttrs;
+  const { text, cfiRange, highlightId, chapter, page } = node.attrs as HighlightReferenceAttrs;
+  const editable = editor.isEditable;
+  const hasLocation = Boolean(chapter) || page != null;
 
   const handleNavigate = useCallback(() => {
     editor.view.dom.dispatchEvent(
@@ -92,38 +94,58 @@ function HighlightReferenceView({ node, editor, deleteNode }: ReactNodeViewProps
   }, [highlightId, cfiRange, editor, deleteNode]);
 
   return (
-    <NodeViewWrapper className="group/hl relative my-2">
+    <NodeViewWrapper className="group/hl mt-4 mb-6">
       <blockquote
         onClick={handleNavigate}
-        className="my-0 cursor-pointer border-0 bg-foreground/[0.04] px-3 py-2 text-sm italic text-muted-foreground transition-colors hover:bg-muted/70"
+        draggable={editable}
+        data-drag-handle={editable ? "" : undefined}
+        className={cn(
+          "my-0! cursor-pointer border-0 bg-foreground/[0.04] px-3 py-2 text-sm italic text-muted-foreground transition-colors hover:bg-muted/70",
+          { "active:cursor-grabbing": editable },
+        )}
         title="Click to navigate to this highlight"
       >
         "{text}"
       </blockquote>
-      {editor.isEditable ? (
-        <div className="absolute top-full right-1 z-10 mt-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover/hl:opacity-100 group-focus-within/hl:opacity-100">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleNavigate();
-            }}
-            className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title="Navigate to highlight"
-          >
-            <Navigation className="size-3" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDelete();
-            }}
-            className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title="Delete highlight"
-          >
-            <Trash2 className="size-3" />
-          </button>
+      {hasLocation || editable ? (
+        <div className="mt-1.5 flex min-h-5 items-center gap-2 pl-3">
+          {hasLocation ? (
+            <div className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground/70">
+              {chapter ? (
+                <span className="truncate" title={chapter}>
+                  {chapter}
+                </span>
+              ) : null}
+              {chapter && page != null ? <span aria-hidden="true">·</span> : null}
+              {page != null ? <span className="shrink-0 tabular-nums">p. {page}</span> : null}
+            </div>
+          ) : null}
+          {editable ? (
+            <div className="ml-auto flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover/hl:opacity-100 group-focus-within/hl:opacity-100">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNavigate();
+                }}
+                className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title="Navigate to highlight"
+              >
+                <Navigation className="size-3" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete();
+                }}
+                className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title="Delete highlight"
+              >
+                <Trash2 className="size-3" />
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </NodeViewWrapper>

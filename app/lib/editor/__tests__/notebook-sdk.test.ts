@@ -82,7 +82,13 @@ function codeBlock(text: string): JSONContent {
 function highlightReference(highlightId: string, text: string): JSONContent {
   return {
     type: "highlightReference",
-    attrs: { highlightId, cfiRange: `epubcfi(${highlightId})`, text },
+    attrs: {
+      highlightId,
+      cfiRange: `epubcfi(${highlightId})`,
+      text,
+      chapter: "Chapter 1",
+      page: 12,
+    },
   };
 }
 
