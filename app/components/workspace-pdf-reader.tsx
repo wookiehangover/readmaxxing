@@ -108,6 +108,7 @@ function WorkspacePdfReaderInner({
   const {
     toc,
     currentChapterLabel,
+    chapterLabelForPage,
     bookProgress,
     currentPage,
     hasRestoredPosition,
@@ -198,6 +199,7 @@ function WorkspacePdfReaderInner({
   } = usePdfWorkspacePanels({
     book,
     currentPage,
+    chapterLabelForPage,
     hasRestoredPosition,
     selectionText: selectionPopover?.text,
     pdfDocRef,

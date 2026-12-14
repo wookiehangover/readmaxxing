@@ -1,5 +1,5 @@
-import { SESSION_MAX_AGE_SECONDS } from "~/lib/auth-config";
-import { getSession } from "./auth/session";
+import { SESSION_MAX_AGE_SECONDS, SESSION_RENEW_INTERVAL_SECONDS } from "~/lib/auth-config";
+import { getSession, renewSession } from "./auth/session";
 
 const SESSION_COOKIE_NAME = "readmax_session";
 
@@ -23,7 +23,9 @@ export function clearSessionCookie(headers: Headers): void {
   headers.append("Set-Cookie", parts.join("; "));
 }
 
-export async function getSessionFromRequest(request: Request): Promise<{ userId: string } | null> {
+export async function getSessionFromRequest(
+  request: Request,
+): Promise<{ userId: string; sessionId: string; expiresAt: Date } | null> {
   if (!process.env.DATABASE_URL) return null;
 
   const cookieHeader = request.headers.get("Cookie");
@@ -35,7 +37,23 @@ export async function getSessionFromRequest(request: Request): Promise<{ userId:
   const session = await getSession(sessionId);
   if (!session) return null;
 
-  return { userId: session.userId };
+  return { userId: session.userId, sessionId: session.id, expiresAt: new Date(session.expiresAt) };
+}
+
+export async function renewSessionIfStale(
+  headers: Headers,
+  session: { sessionId: string; expiresAt: Date },
+): Promise<void> {
+  const now = Date.now();
+  const renewAfter =
+    session.expiresAt.getTime() - (SESSION_MAX_AGE_SECONDS - SESSION_RENEW_INTERVAL_SECONDS) * 1000;
+  if (now < renewAfter) return;
+
+  const renewed = await renewSession(
+    session.sessionId,
+    new Date(now + SESSION_MAX_AGE_SECONDS * 1000),
+  );
+  if (renewed) setSessionCookie(headers, session.sessionId);
 }
 
 export async function requireAuth(request: Request): Promise<{ userId: string }> {

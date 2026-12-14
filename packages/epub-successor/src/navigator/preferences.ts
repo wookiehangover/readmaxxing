@@ -18,6 +18,7 @@ export interface NavigatorPreferences {
   readonly spread?: NavigatorSpread;
   readonly minSpreadWidth?: number;
   readonly pageInlineMargin?: number;
+  readonly pageMaxInlineSize?: number;
   readonly pageTurnAnimation?: "none" | "slide";
   readonly pageTurnDurationMs?: number;
 }

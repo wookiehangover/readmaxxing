@@ -166,11 +166,8 @@ describe("integration: pull merge applies mergers for every entity group", () =>
     expect(sessions?.[0].id).toBe("sess-1");
     expect(sessions?.[0].messages.map((m) => m.id)).toEqual(["msg-1"]);
 
-    const rawSettings = localStorage.getItem("app-settings");
-    expect(rawSettings).not.toBeNull();
-    const parsed = JSON.parse(rawSettings as string);
-    expect(parsed.theme).toBe("dark");
-    expect(parsed.colorTheme).toBe("nord");
+    expect(localStorage.getItem("app-settings")).toBeNull();
+    expect(localStorage.getItem("app-ui-settings")).toBeNull();
   });
 
   it("defers chat messages until every paginated parent session has been merged", async () => {

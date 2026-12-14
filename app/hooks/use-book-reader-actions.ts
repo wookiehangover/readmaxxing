@@ -62,6 +62,8 @@ export function useBookReaderActions({
       highlightId: highlight.id,
       cfiRange: highlight.cfiRange,
       text: highlight.text,
+      chapter: currentChapterLabel,
+      page: currentPage,
     };
     const append = workspace.notebookCallbackMap.current.get(book.id);
     if (append) {
@@ -73,7 +75,14 @@ export function useBookReaderActions({
         console.error("Failed to append highlight to notebook:", error),
       ),
     );
-  }, [book.id, saveHighlightFromPopover, store, workspace.notebookCallbackMap]);
+  }, [
+    book.id,
+    currentChapterLabel,
+    currentPage,
+    saveHighlightFromPopover,
+    store,
+    workspace.notebookCallbackMap,
+  ]);
 
   const handleAskQuestion = useCallback(async () => {
     if (!selectionPopover) return;
@@ -85,6 +94,8 @@ export function useBookReaderActions({
         highlightId: highlight.id,
         cfiRange: highlight.cfiRange,
         text: highlight.text,
+        chapter: currentChapterLabel,
+        page: currentPage,
       };
       const editorCallbacks = workspace.notebookEditorCallbackMap.current.get(book.id);
       if (editorCallbacks) {
@@ -115,6 +126,7 @@ export function useBookReaderActions({
   }, [
     book,
     clearSelection,
+    currentChapterLabel,
     currentPage,
     dismissPopovers,
     saveHighlightFromPopover,

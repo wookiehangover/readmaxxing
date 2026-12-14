@@ -1,4 +1,4 @@
-import { getSessionFromRequest } from "~/lib/database/auth-middleware";
+import { getSessionFromRequest, renewSessionIfStale } from "~/lib/database/auth-middleware";
 import { getUser } from "~/lib/database/user/user";
 
 export async function loader({ request }: { request: Request }) {
@@ -16,10 +16,16 @@ export async function loader({ request }: { request: Request }) {
     return Response.json({ user: null }, { status: 401 });
   }
 
-  return Response.json({
-    user: {
-      id: user.id,
-      displayName: user.displayName,
+  const headers = new Headers();
+  await renewSessionIfStale(headers, sessionInfo);
+
+  return Response.json(
+    {
+      user: {
+        id: user.id,
+        displayName: user.displayName,
+      },
     },
-  });
+    { headers },
+  );
 }

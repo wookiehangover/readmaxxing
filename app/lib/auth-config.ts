@@ -12,7 +12,9 @@ export function getRpOrigin(): string {
   return value;
 }
 
-export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
+
+export const SESSION_RENEW_INTERVAL_SECONDS = 24 * 60 * 60;
 
 export const CHALLENGE_TTL_SECONDS = 5 * 60;
 
