@@ -1,16 +1,8 @@
-import { createStore, del, get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import type { UseStore } from "idb-keyval";
+import { getChapterUploadCacheStore } from "~/lib/sync/stores";
 
 const CHAPTER_UPLOAD_CACHE_VERSION = 3;
-
-let _store: ReturnType<typeof createStore> | null = null;
-
-export function getChapterUploadCacheStore(): UseStore {
-  if (!_store) {
-    _store = createStore("ebook-reader-chapter-uploads", "uploaded");
-  }
-  return _store;
-}
 
 export async function isChaptersUploaded(bookId: string): Promise<boolean> {
   const marker = await get<number | boolean>(bookId, getChapterUploadCacheStore());

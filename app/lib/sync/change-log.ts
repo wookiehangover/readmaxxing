@@ -1,16 +1,10 @@
-import { createStore, get, set, del, entries } from "idb-keyval";
-import type { UseStore } from "idb-keyval";
+import { get, set, del, entries } from "idb-keyval";
 import { ulid } from "ulid";
 import { isWellFormedEntry } from "./idb-entry";
 import type { ChangeEntry } from "./types";
+import { getChangeLogStore } from "./stores";
 
-let _changeLogStore: ReturnType<typeof createStore> | null = null;
 let positionPushTimer: ReturnType<typeof setTimeout> | null = null;
-
-function getChangeLogStore(): UseStore {
-  if (!_changeLogStore) _changeLogStore = createStore("ebook-reader-changelog", "changes");
-  return _changeLogStore;
-}
 
 function isUnsyncedChangeEntry(entry: unknown): entry is ChangeEntry {
   return (
