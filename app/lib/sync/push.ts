@@ -2,6 +2,7 @@ import { DEMO_BOOK_ID, DEMO_CHAT_SESSION } from "~/lib/onboarding/demo-content";
 import { clearSyncedChanges, getUnsyncedChanges, markSynced } from "./change-log";
 import { type FileUploadContext, uploadPendingFiles } from "./file-uploads";
 import { remapBookId } from "./remap";
+import { pickSyncedSettings } from "./settings";
 import { syncDebugLog } from "./sync-debug";
 import type { ChangeEntry, EntityType, SyncPushRequest, SyncPushResponse } from "./types";
 
@@ -31,17 +32,25 @@ export interface PushContext {
 
 export async function pushChangesWithResult(ctx: PushContext): Promise<SyncPushResponse | null> {
   if (ctx.isStopped()) return null;
-  let pending = await getUnsyncedChanges();
-  if (pending.length === 0) return null;
-
-  const reservedChanges = pending.filter(isReservedDemoChange);
-  if (reservedChanges.length > 0) {
-    await markSynced(reservedChanges.map((change) => change.id));
-    await clearSyncedChanges();
-    for (const change of reservedChanges) rejectedBookPushAttempts.delete(change.id);
-    pending = pending.filter((change) => !isReservedDemoChange(change));
-    if (pending.length === 0) return null;
+  const pending: ChangeEntry[] = [];
+  const skippedIds: string[] = [];
+  for (const change of await getUnsyncedChanges()) {
+    if (isReservedDemoChange(change)) {
+      skippedIds.push(change.id);
+    } else if (change.entity === "settings") {
+      const data = pickSyncedSettings(change.data);
+      if (data) pending.push({ ...change, data });
+      else skippedIds.push(change.id);
+    } else {
+      pending.push(change);
+    }
   }
+  if (skippedIds.length > 0) {
+    await markSynced(skippedIds);
+    await clearSyncedChanges();
+    for (const id of skippedIds) rejectedBookPushAttempts.delete(id);
+  }
+  if (pending.length === 0) return null;
 
   const changes = pending.slice(0, PUSH_BATCH_SIZE);
   const hadFullBatch = changes.length >= PUSH_BATCH_SIZE;

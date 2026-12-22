@@ -58,8 +58,8 @@ async function queueChange(
   return recordChange({ entity, entityId, operation: "put", data, timestamp: Date.now() });
 }
 
-describe("reserved demo metadata push containment", () => {
-  it("strips every reserved book/session reference while preserving the canonical adoption batch", async () => {
+describe("push filtering", () => {
+  it("drops demo and device-local changes while preserving the canonical adoption batch", async () => {
     const ownedBookId = "owned-gatsby";
     const ownedSessionId = "owned-session";
     await Promise.all([
@@ -80,7 +80,11 @@ describe("reserved demo metadata push containment", () => {
         id: ownedSessionId,
         bookId: ownedBookId,
       }),
-      queueChange("settings", "user-settings", { theme: "dark" }),
+      queueChange("settings", "user-settings", {
+        theme: "dark",
+        colorTheme: "nord",
+        updatedAt: 100,
+      }),
     ]);
     const batches: SyncPushRequest[] = [];
     const fetchMock = acceptPushedChanges(batches);
@@ -89,21 +93,30 @@ describe("reserved demo metadata push containment", () => {
     const result = await pushChangesWithResult(makeContext());
 
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(batches[0].changes).toHaveLength(5);
+    expect(batches[0].changes).toHaveLength(4);
     expect(batches[0].changes.map(({ entity, entityId }) => [entity, entityId])).toEqual(
       expect.arrayContaining([
         ["book", ownedBookId],
         ["position", ownedBookId],
         ["notebook", ownedBookId],
         ["chat_session", ownedSessionId],
-        ["settings", "user-settings"],
       ]),
     );
     expect(JSON.stringify(batches)).not.toContain(DEMO_BOOK_ID);
     expect(JSON.stringify(batches)).not.toContain(DEMO_CHAT_SESSION.id);
-    expect(result?.accepted).toHaveLength(5);
+    expect(result?.accepted).toHaveLength(4);
     expect(await getUnsyncedChanges()).toEqual([]);
     expect(uploadSpy).toHaveBeenCalledOnce();
+  });
+
+  it("clears a pending legacy color theme without sending a request", async () => {
+    await queueChange("settings", "user-settings", { colorTheme: "dracula", updatedAt: 100 });
+    const fetchMock = acceptPushedChanges();
+
+    await expect(pushChangesWithResult(makeContext())).resolves.toBeNull();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getUnsyncedChanges()).toEqual([]);
   });
 
   it("drains a reserved-only queue without a request, upload pass, or follow-up", async () => {

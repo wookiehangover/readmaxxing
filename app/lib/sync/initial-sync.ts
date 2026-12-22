@@ -1,7 +1,7 @@
 import { get, set, entries } from "idb-keyval";
 import { DEMO_BOOK_ID, DEMO_CHAT_SESSION } from "~/lib/onboarding/demo-content";
-import { SYNCED_SETTINGS_KEYS } from "~/lib/settings";
 import { getUnsyncedChanges, recordChange } from "./change-log";
+import { pickSyncedSettings } from "./settings";
 import {
   getBookDataStore,
   getBookStore,
@@ -171,11 +171,8 @@ export async function runInitialSyncIfNeeded(): Promise<void> {
     const settingsRaw = localStorage.getItem("app-settings");
     if (settingsRaw) {
       const settings = JSON.parse(settingsRaw) as Record<string, unknown>;
-      const synced: Record<string, unknown> = {};
-      for (const key of SYNCED_SETTINGS_KEYS) {
-        if (key in settings) synced[key] = settings[key];
-      }
-      if (Object.keys(synced).length > 0) {
+      const synced = pickSyncedSettings(settings);
+      if (synced) {
         const updatedAt = typeof settings.updatedAt === "number" ? settings.updatedAt : Date.now();
         synced.updatedAt = updatedAt;
         await recordChange({

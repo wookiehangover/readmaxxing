@@ -1,6 +1,5 @@
 import { get, set, entries } from "idb-keyval";
 import { isFurtherAlong } from "~/lib/position-compare";
-import { SYNCED_SETTINGS_KEYS } from "~/lib/settings";
 import { removeSessionLocally } from "~/lib/stores/chat-store";
 import { isWellFormedEntry } from "./idb-entry";
 import { lwwMerge, setUnionMerge } from "./merge";
@@ -16,6 +15,7 @@ import {
   toTimestamp,
   type LocalChatSession,
 } from "./server-transforms";
+import { pickSyncedSettings } from "./settings";
 import {
   getBookDataStore,
   getBookStore,
@@ -248,15 +248,9 @@ export async function mergeChatMessageRecord(record: Record<string, unknown>): P
 }
 
 export async function mergeSettingsRecord(record: Record<string, unknown>): Promise<void> {
-  const remoteSettings = record.settings as Record<string, unknown> | undefined;
+  const filteredRemote = pickSyncedSettings(record.settings);
+  if (!filteredRemote) return;
   const remoteUpdatedAt = toTimestamp(record.updatedAt);
-  if (!remoteSettings) return;
-
-  const filteredRemote: Record<string, unknown> = {};
-  for (const key of SYNCED_SETTINGS_KEYS) {
-    if (key in remoteSettings) filteredRemote[key] = remoteSettings[key];
-  }
-  if (Object.keys(filteredRemote).length === 0) return;
 
   const STORAGE_KEY = "app-settings";
   let local: Record<string, unknown> = {};
