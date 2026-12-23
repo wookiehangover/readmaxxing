@@ -30,12 +30,18 @@ describe("mergeSettingsRecord — synced-key filtering", () => {
   it("never reads or writes the local UI bucket", async () => {
     localStorage.setItem(
       LOCAL_UI_KEY,
-      JSON.stringify({ zenMode: true, sidebarCollapsed: true, libraryView: "table" }),
+      JSON.stringify({
+        colorTheme: "dracula",
+        zenMode: true,
+        sidebarCollapsed: true,
+        libraryView: "table",
+      }),
     );
 
     await mergeSettingsRecord({
       settings: {
         theme: "dark",
+        colorTheme: "nord",
         zenMode: false,
         sidebarCollapsed: false,
       },
@@ -44,6 +50,7 @@ describe("mergeSettingsRecord — synced-key filtering", () => {
 
     const localUI = JSON.parse(localStorage.getItem(LOCAL_UI_KEY)!);
     expect(localUI).toEqual({
+      colorTheme: "dracula",
       zenMode: true,
       sidebarCollapsed: true,
       libraryView: "table",

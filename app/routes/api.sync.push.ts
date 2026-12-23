@@ -14,6 +14,7 @@ import { upsertPosition } from "~/lib/database/book/reading-position";
 import { upsertSession, softDeleteSession } from "~/lib/database/chat/chat-session";
 import { upsertSettings } from "~/lib/database/settings/user-settings";
 import { upsertUser } from "~/lib/database/user/user";
+import { pickSyncedSettings } from "~/lib/sync/settings";
 import type { SyncPushRequest, SyncPushResponse, ChangeEntry } from "~/lib/sync/types";
 
 export async function processEntry(
@@ -206,7 +207,8 @@ export async function processEntry(
 
     case "settings": {
       if (entry.operation === "put") {
-        await upsertSettings(userId, entry.data, new Date(entry.timestamp));
+        const settings = pickSyncedSettings(entry.data);
+        if (settings) await upsertSettings(userId, settings, new Date(entry.timestamp));
       }
       return { accepted: true };
     }

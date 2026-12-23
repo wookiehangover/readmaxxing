@@ -9,7 +9,6 @@ import {
   getSettings,
   saveSettings,
   resolveTheme,
-  SYNCED_SETTINGS_KEYS,
   LOCAL_UI_SETTINGS_KEYS,
   FOCUSED_SPLIT_RATIO_DEFAULT,
   FOCUSED_SPLIT_RATIO_MIN,
@@ -17,6 +16,7 @@ import {
   clampFocusedSplitRatio,
 } from "../settings";
 import type { Settings } from "../settings";
+import { SYNCED_SETTINGS_KEYS } from "../sync/settings";
 
 const STORAGE_KEY = "app-settings";
 const LOCAL_UI_STORAGE_KEY = "app-ui-settings";

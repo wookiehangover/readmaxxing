@@ -43,6 +43,7 @@ import {
 import { upsertMessage } from "~/lib/database/chat/chat-session";
 import { upsertBookmark, softDeleteBookmark } from "~/lib/database/bookmark/bookmark";
 import { upsertPosition } from "~/lib/database/book/reading-position";
+import { upsertSettings } from "~/lib/database/settings/user-settings";
 
 const upsertBookMock = upsertBook as ReturnType<typeof vi.fn>;
 const findMock = findBookByUserAndHash as ReturnType<typeof vi.fn>;
@@ -82,6 +83,21 @@ beforeEach(() => {
   upsertBookmarkMock.mockClear();
   softDeleteBookmarkMock.mockClear();
   upsertPositionMock.mockClear();
+});
+
+it("acknowledges a legacy theme change without saving it to the account", async () => {
+  const result = await processEntry("u1", {
+    id: "change-1",
+    entity: "settings",
+    entityId: "user-settings",
+    operation: "put",
+    data: { theme: "dark", colorTheme: "nord", updatedAt: 2000 },
+    timestamp: 2000,
+    synced: false,
+  });
+
+  expect(result).toEqual({ accepted: true });
+  expect(upsertSettings).not.toHaveBeenCalled();
 });
 
 describe("processEntry book dedup branch", () => {

@@ -1,6 +1,11 @@
 import { useState, useCallback, useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { recordChange } from "~/lib/sync/change-log";
+import {
+  SYNCED_SETTINGS_KEYS,
+  SyncedSettingsSchema,
+  type SyncedSettings,
+} from "~/lib/sync/settings";
 
 export type Theme = "light" | "dark" | "system";
 export type ReaderLayout = "single" | "spread" | "scroll";
@@ -15,10 +20,6 @@ const LegacyFontSize = z.preprocess((val) => {
   if (typeof val !== "number" || Number.isNaN(val)) return 100;
   return val <= 40 ? Math.round(val / 0.16) : val;
 }, z.number());
-
-export const SyncedSettingsSchema = z.object({
-  updatedAt: z.number().optional(),
-});
 
 export const FOCUSED_SPLIT_RATIO_MIN = 0.2;
 export const FOCUSED_SPLIT_RATIO_MAX = 0.8;
@@ -58,14 +59,8 @@ export const SettingsSchema = z.object({
   ...LocalUISettingsSchema.shape,
 });
 
-export type SyncedSettings = z.infer<typeof SyncedSettingsSchema>;
 export type LocalUISettings = z.infer<typeof LocalUISettingsSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
-
-export const SYNCED_SETTINGS_KEYS = [] as const satisfies readonly Exclude<
-  keyof SyncedSettings,
-  "updatedAt"
->[];
 
 export const LOCAL_UI_SETTINGS_KEYS = [
   "theme",
