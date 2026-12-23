@@ -27,10 +27,11 @@ vi.mock("~/lib/database/settings/user-settings", () => ({
 }));
 
 import { getBooksByUserSince } from "~/lib/database/book/book";
+import { getSettingsSince } from "~/lib/database/settings/user-settings";
 import { encodePullCursor } from "~/lib/sync/sync-cursors";
 import { loader } from "~/routes/api.sync.pull";
 
-describe("sync pull pagination", () => {
+describe("sync pull", () => {
   beforeEach(() => {
     vi.stubEnv("DATABASE_URL", "postgresql://localhost/readmax-test");
     vi.clearAllMocks();
@@ -38,6 +39,20 @@ describe("sync pull pagination", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("omits themes stored by older clients from account sync", async () => {
+    vi.mocked(getSettingsSince).mockResolvedValueOnce({
+      userId: "user-1",
+      settings: { theme: "dark", colorTheme: "nord", updatedAt: 2000 },
+      updatedAt: new Date(2000),
+    });
+
+    const response = await loader({
+      request: new Request("https://readmax.test/api/sync/pull?entityType=settings"),
+    });
+
+    expect((await response.json()).changes).toEqual([]);
   });
 
   it("keeps microsecond timestamps in keyset cursors without exposing internal row fields", async () => {

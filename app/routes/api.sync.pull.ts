@@ -6,6 +6,7 @@ import { getBooksByUserSince } from "~/lib/database/book/book";
 import { getPositionsByUserSince } from "~/lib/database/book/reading-position";
 import { getSessionsByUserSince, getMessagesByUserSince } from "~/lib/database/chat/chat-session";
 import { getSettingsSince } from "~/lib/database/settings/user-settings";
+import { pickSyncedSettings, SYNCED_SETTINGS_KEYS } from "~/lib/sync/settings";
 import { encodePullCursor, parseCursorsParam } from "~/lib/sync/sync-cursors";
 import type { EntityType, SyncPullResponse } from "~/lib/sync/types";
 
@@ -194,11 +195,13 @@ export async function loader({ request }: { request: Request }) {
       }
 
       case "settings": {
+        if (SYNCED_SETTINGS_KEYS.length === 0) break;
         const settingsRow = await getSettingsSince(userId, since);
-        if (settingsRow) {
+        const settings = pickSyncedSettings(settingsRow?.settings);
+        if (settingsRow && settings) {
           changes.push({
             entity: "settings",
-            records: [settingsRow],
+            records: [{ ...settingsRow, settings }],
             cursor: settingsRow.updatedAt.toISOString(),
             hasMore: false,
           });
