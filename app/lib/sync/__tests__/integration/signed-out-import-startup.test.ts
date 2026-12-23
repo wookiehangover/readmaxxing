@@ -6,10 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatTransport } from "~/components/chat/chat-utils";
 import type { BookChapter } from "~/lib/epub/epub-text-extract";
 import { BookService, type BookMeta } from "~/lib/stores/book-store";
-import {
-  getChapterUploadCacheStore,
-  isChaptersUploaded,
-} from "~/lib/stores/chapter-upload-cache-store";
+import { isChaptersUploaded } from "~/lib/stores/chapter-upload-cache-store";
 import { ChatService } from "~/lib/stores/chat-store";
 import { ensureBookChaptersUploaded } from "../../book-chapter-uploads";
 import { getUnsyncedChanges } from "../../change-log";
@@ -18,6 +15,7 @@ import {
   getActiveSessionStore,
   getBookDataStore,
   getBookStore,
+  getChapterUploadCacheStore,
   getBookmarkStore,
   getChatSessionStore,
   getHighlightStore,

@@ -169,7 +169,7 @@ packages/epub-successor/
   demo/                  # Local harness (Vite)
   e2e/                   # Playwright package suite
   fixtures/              # Generated + checked-in EPUB fixtures
-  docs/                  # Architecture, security, support matrix, ADRs
+  docs/                  # Security and support matrix
 ```
 
 Dependency direction (consumer → dependency):
@@ -214,12 +214,10 @@ Full threat model: [docs/SECURITY.md](./docs/SECURITY.md).
 
 ## Documentation
 
-| Document               | Purpose                                              |
-| ---------------------- | ---------------------------------------------------- |
-| docs/ARCHITECTURE.md   | Module boundaries, state machine, resource lifecycle |
-| docs/SECURITY.md       | Trust boundaries, threats, content policy            |
-| docs/SUPPORT_MATRIX.md | Feature × browser support matrix                     |
-| docs/ADR/              | Accepted architecture decisions                      |
+| Document               | Purpose                                   |
+| ---------------------- | ----------------------------------------- |
+| docs/SECURITY.md       | Trust boundaries, threats, content policy |
+| docs/SUPPORT_MATRIX.md | Feature × browser support matrix          |
 
 ## App integration
 
@@ -229,8 +227,6 @@ The readmaxxing app wires this package through:
 - `app/lib/epub/successor-reader-adapter.ts` — app-facing adapters (TOC, CFI display, positions)
 - `app/lib/epub/epub-service.ts` — import-time metadata/cover extraction
 - `app/hooks/use-highlights.ts` — decorations layer
-
-App-level architecture: [docs/architecture.md](../../docs/architecture.md).
 
 ## License
 

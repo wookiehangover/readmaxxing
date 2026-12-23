@@ -57,41 +57,5 @@ pnpm playwright test --ui
 pnpm playwright test --headed
 ```
 
-## Test organization
-
-### Database-independent tests
-
-These tests work without Postgres/Redis and test core offline functionality:
-
-- `workspace.spec.ts` — workspace layout, epub uploads, reader navigation
-- `pdf.spec.ts` — PDF upload and rendering
-- `signed-out-first-open.spec.ts` — offline-first user experience
-
-### Database-dependent tests
-
-These tests require Postgres and use `skipIfAuthNotConfigured()` to skip gracefully when the database is unavailable:
-
-- `chat.spec.ts` — AI chat with tool use (create highlights, append to notes, resumable streaming). Skipped in CI via `SKIP_AI_TESTS` (requires Anthropic API key)
-- `share.spec.ts` — Book sharing via blob storage and share links. Skipped in CI via `SKIP_SHARE_TESTS` (requires Vercel Blob storage)
-
-## Performance optimizations
-
-The test suite uses several optimizations for faster execution:
-
-1. **Parallel execution**: Tests run in parallel with 2 workers in CI
-2. **Shared dev server**: A single `react-router dev` server is reused across all tests
-3. **Reduced retries**: Only 2 retries in CI (0 locally)
-4. **Efficient media capture**: Videos/screenshots only on failure
-5. **Collapsed sidebar**: Pre-collapsed to avoid layout shift races during epub initialization
-
-## CI
-
-GitHub Actions runs e2e tests with Docker services for Postgres and Redis. The workflow:
-
-1. Starts Postgres and Redis as service containers
-2. Installs dependencies
-3. Initializes the database schema
-4. Builds the production bundle
-5. Runs tests with 2 parallel workers
-
-See `.github/workflows/ci.yml` for the full configuration.
+Chat and sharing tests need external services. The [CI workflow](../.github/workflows/ci.yml)
+sets up Postgres and Redis, and records which suites need credentials beyond CI.

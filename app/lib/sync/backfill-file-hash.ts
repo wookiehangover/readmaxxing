@@ -1,24 +1,11 @@
-import { createStore, entries, get, set } from "idb-keyval";
-import type { UseStore } from "idb-keyval";
+import { entries, get, set } from "idb-keyval";
 import { computeFileHash } from "~/lib/book-hash";
 import type { BookMeta } from "~/lib/stores/book-store";
 import { recordChange } from "./change-log";
 import { isWellFormedEntry } from "./idb-entry";
+import { getBookStore, getBookDataStore } from "./stores";
 
 const BACKFILL_FLAG_KEY = "readmax:file-hash-backfill:v1";
-
-let _bookStore: UseStore | null = null;
-let _bookDataStore: UseStore | null = null;
-
-function getBookStore(): UseStore {
-  if (!_bookStore) _bookStore = createStore("ebook-reader-db", "books");
-  return _bookStore;
-}
-
-function getBookDataStore(): UseStore {
-  if (!_bookDataStore) _bookDataStore = createStore("ebook-reader-book-data", "book-data");
-  return _bookDataStore;
-}
 
 export async function runFileHashBackfillIfNeeded(): Promise<void> {
   if (typeof localStorage === "undefined") return;
