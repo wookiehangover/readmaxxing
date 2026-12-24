@@ -3,6 +3,7 @@ import {
   createNavigator,
   openPublication,
   openZipResourceProvider,
+  PageSheet,
   type Navigator,
   type NavigatorPreferences,
   type PersistentLocator,
@@ -73,6 +74,7 @@ import {
 export { resolveTocNavigationTarget } from "~/lib/epub/successor-toc";
 export type { TocNavigationTarget } from "~/lib/epub/successor-toc";
 
+const CONTACT_SHEET_PAGE = { width: 640, height: 960, inlineMargin: 64, blockMargin: 64 };
 const LAYOUT_POSITION_GUARD_MS = 4000;
 const MOBILE_PAGINATED_INLINE_MARGIN = 40;
 const DESKTOP_PAGINATED_INLINE_MARGIN = 64;
@@ -200,6 +202,7 @@ export interface UseEpubLifecycleReturn {
   navigateToTocHref: (href: string) => void;
   flushPositionSave: () => void;
   latestCfiRef: React.MutableRefObject<string | null>;
+  getPageSheet: () => PageSheet | null;
 }
 
 function readerPreferences(
@@ -264,6 +267,8 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
   const bookRef = config.bookRef ?? internalBookRef;
   const renditionRef = config.renditionRef ?? internalRenditionRef;
   const navigatorRef = useRef<Navigator | null>(null);
+  const providerRef = useRef<ZipResourceProvider | null>(null);
+  const pageSheetRef = useRef<{ key: string; sheet: PageSheet } | null>(null);
   const reviewNavigation = useRef<ReviewNavigation | null>(null);
   const reviewReaderId = useRef(crypto.randomUUID());
   const configRef = useRef(config);
@@ -360,6 +365,32 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
     },
     [bookId],
   );
+
+  const getPageSheet = useCallback(() => {
+    const provider = providerRef.current;
+    const rendition = renditionRef.current as SuccessorRenditionAdapter | null;
+    if (!provider || !rendition) return null;
+    const { readerBaseCss, preferenceCss, fontFamily, fontSize, lineHeight, theme } =
+      readerPreferences(configRef.current, null);
+    const preferences = {
+      readerBaseCss,
+      preferenceCss,
+      fontFamily,
+      fontSize,
+      lineHeight,
+      theme,
+    };
+    const key = JSON.stringify(preferences);
+    if (pageSheetRef.current?.key === key) return pageSheetRef.current.sheet;
+    pageSheetRef.current?.sheet.destroy();
+    const sheet = new PageSheet(rendition.publication, {
+      resourceProvider: provider,
+      preferences,
+      geometry: CONTACT_SHEET_PAGE,
+    });
+    pageSheetRef.current = { key, sheet };
+    return sheet;
+  }, [renditionRef]);
 
   const navigateToCfi = useCallback(
     (cfi: string) => {
@@ -675,6 +706,7 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
       rendition = new SuccessorRenditionAdapter(publication, navigator, positions, publisherPages);
       if (review) review.rendition = rendition;
       renditionRef.current = rendition;
+      providerRef.current = provider;
       navigator.addEventListener("relocation", (event) =>
         handleRelocation((event as CustomEvent<Relocation>).detail),
       );
@@ -849,6 +881,9 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
       configRef.current.onCleanupToc?.();
       mobileLayoutObserver?.disconnect();
       removeContentInteractions?.();
+      pageSheetRef.current?.sheet.destroy();
+      pageSheetRef.current = null;
+      providerRef.current = null;
       rendition?.destroy();
       provider?.close();
       navigatorRef.current = null;
@@ -912,5 +947,6 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
     navigateToTocHref,
     flushPositionSave,
     latestCfiRef,
+    getPageSheet,
   };
 }

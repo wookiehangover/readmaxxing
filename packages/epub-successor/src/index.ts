@@ -33,6 +33,14 @@ export type {
   Relocation,
 } from "./navigator/navigator";
 export { DEFAULT_MIN_SPREAD_WIDTH } from "./navigator/paginated";
+export { PageSheet } from "./navigator/page-sheet";
+export type {
+  PageSheetGeometry,
+  PageSheetMeasurement,
+  PageSheetOptions,
+  PageSheetView,
+  PageSheetWindow,
+} from "./navigator/page-sheet";
 export { visibleViewportText } from "./navigator/visible-text";
 export type { VisibleViewportGeometry } from "./navigator/visible-text";
 export {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookService, type BookMeta } from "~/lib/stores/book-store";
-import { useSettings } from "~/lib/settings";
+import { useResolvedTheme, useSettings } from "~/lib/settings";
 import type { PdfLayout, Settings } from "~/lib/settings";
 import { HighlightPopover } from "~/components/highlight-popover";
 import { HighlightContextMenu } from "~/components/highlight-context-menu";
@@ -9,7 +9,7 @@ import { useHighlightContextMenu } from "~/hooks/use-highlight-context-menu";
 import { useAppStore } from "~/lib/themis/provider";
 import { useIsMobile } from "~/hooks/use-mobile";
 import { useHasTouchCapability } from "~/hooks/use-touch-capability";
-import { usePdfLifecycle } from "~/hooks/use-pdf-lifecycle";
+import { PDF_DARK_PAGE_COLORS, usePdfLifecycle } from "~/hooks/use-pdf-lifecycle";
 import { useReadingLocation } from "~/hooks/use-reading-location";
 import { usePdfSearch } from "~/hooks/use-pdf-search";
 import { usePdfHighlights } from "~/hooks/use-pdf-highlights";
@@ -18,6 +18,7 @@ import { useWorkspace } from "~/lib/context/workspace-context";
 import { usePdfWorkspacePanels } from "~/hooks/use-pdf-workspace-panels";
 import type { PanelTypographyParams } from "~/components/workspace-book-reader";
 import { useSyncListener } from "~/hooks/use-sync-listener";
+import { PdfContactSheet } from "~/components/contact-sheet/pdf-contact-sheet";
 import { PdfReaderView } from "~/components/workspace-pdf-reader/pdf-reader-view";
 import {
   addBookmarkRequested,
@@ -69,6 +70,7 @@ function WorkspacePdfReaderInner({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [settings] = useSettings();
+  const resolvedTheme = useResolvedTheme(settings.theme);
 
   const [localFontSize, setLocalFontSize] = useState<number>(
     () => panelTypography?.fontSize ?? settings.fontSize,
@@ -78,6 +80,7 @@ function WorkspacePdfReaderInner({
   );
 
   const [tocOpen, setTocOpen] = useState(false);
+  const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const { toolbarVisible, showToolbar, toggleToolbar } = useToolbarAutoHide(isMobile ?? false);
 
   const handleOpenNotebookRef = useRef<() => void>(() => {});
@@ -109,6 +112,7 @@ function WorkspacePdfReaderInner({
     toc,
     currentChapterLabel,
     chapterLabelForPage,
+    chapterStarts,
     bookProgress,
     currentPage,
     hasRestoredPosition,
@@ -267,6 +271,15 @@ function WorkspacePdfReaderInner({
     setGoToPage(goToPage);
   }, [goToPage, setGoToPage]);
 
+  useEffect(() => {
+    if (searchOpen) setContactSheetOpen(false);
+  }, [searchOpen]);
+
+  const closeContactSheet = () => {
+    setContactSheetOpen(false);
+    panelRef.current?.focus({ preventScroll: true });
+  };
+
   const isScrollMode = localPdfLayout === "continuous";
 
   const getCurrentPosition = useCallback(() => `page:${currentPage}`, [currentPage]);
@@ -300,7 +313,7 @@ function WorkspacePdfReaderInner({
   return (
     <div
       ref={panelRef}
-      className="flex h-full flex-col outline-none"
+      className="relative flex h-full flex-col outline-none"
       tabIndex={0}
       onPointerDown={handlePanelPointerDown}
     >
@@ -341,7 +354,24 @@ function WorkspacePdfReaderInner({
         tocOpen={tocOpen}
         setTocOpen={setTocOpen}
         goToPage={goToPage}
+        contactSheetOpen={contactSheetOpen}
+        onOpenContactSheet={totalPages > 0 ? () => setContactSheetOpen(true) : undefined}
       />
+      {contactSheetOpen && pdfDocRef.current && (
+        <PdfContactSheet
+          key={resolvedTheme}
+          doc={pdfDocRef.current}
+          totalPages={totalPages}
+          currentPage={currentPage}
+          chapterStarts={chapterStarts}
+          pageColors={resolvedTheme === "dark" ? PDF_DARK_PAGE_COLORS : undefined}
+          onSelect={(page) => {
+            closeContactSheet();
+            goToPage(page);
+          }}
+          onClose={closeContactSheet}
+        />
+      )}
       {selectionPopover &&
         createPortal(
           <HighlightPopover

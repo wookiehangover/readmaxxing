@@ -23,6 +23,7 @@ import type {
   SuccessorBookAdapter,
   SuccessorRenditionAdapter,
 } from "~/lib/epub/successor-reader-adapter";
+import type { ReaderBookLike } from "~/lib/epub/successor-toc";
 import { useReaderDwell, type ReadingDwellUnit } from "~/hooks/use-reader-dwell";
 import { useBookReaderPreferences } from "~/hooks/use-book-reader-preferences";
 import { useBookReaderActions } from "~/hooks/use-book-reader-actions";
@@ -33,6 +34,7 @@ import {
 } from "~/components/workspace-book-reader/epub-reader-chrome";
 import { hydrateBookmarksRequested } from "~/lib/themis/bookmarks/bookmarks-slice";
 import { useSyncToFurthestPosition } from "~/hooks/use-sync-to-furthest-position";
+import { EpubContactSheet } from "~/components/contact-sheet/epub-contact-sheet";
 import { PageTurnExperiment } from "~/components/page-turn-experiment";
 
 export interface PanelTypographyParams {
@@ -158,6 +160,7 @@ function WorkspaceBookReaderInner({
 
   const [speedreadWords, setSpeedreadWords] = useState<string[]>([]);
   const [speedreadOpen, setSpeedreadOpen] = useState(false);
+  const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const [readingDwellUnit, setReadingDwellUnit] = useState<ReadingDwellUnit | null>(null);
 
   const zenMode = settings.zenMode ?? false;
@@ -230,6 +233,7 @@ function WorkspaceBookReaderInner({
     navigationInProgressRef,
     markNavigationInProgress,
     reviewNavigation,
+    getPageSheet,
   } = useEpubLifecycle({
     bookId: book.id,
     reviewContext: true,
@@ -275,7 +279,7 @@ function WorkspaceBookReaderInner({
 
   useReaderDwell({
     bookId: book.id,
-    unit: readingDwellUnit,
+    unit: contactSheetOpen ? null : readingDwellUnit,
     displayPage: currentPage,
   });
 
@@ -363,12 +367,22 @@ function WorkspaceBookReaderInner({
 
   const isScrollMode = localReaderLayout === "scroll";
 
+  useEffect(() => {
+    if (searchOpen || reviewVisible.value) setContactSheetOpen(false);
+  }, [searchOpen, reviewVisible.value]);
+
+  const closeContactSheet = () => {
+    setContactSheetOpen(false);
+    panelRef.current?.focus({ preventScroll: true });
+  };
+  const pageSheet = contactSheetOpen ? getPageSheet() : null;
+
   return (
     <div ref={panelRef} className="flex h-full outline-none" tabIndex={0}>
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div
           className={cn("flex min-h-0 flex-1 flex-col", { invisible: reviewVisible.value })}
-          inert={reviewVisible.value}
+          inert={reviewVisible.value || pageSheet !== null}
           aria-hidden={reviewVisible.value || undefined}
         >
           <EpubReaderSurface
@@ -392,6 +406,21 @@ function WorkspaceBookReaderInner({
         {reviewVisible.value && (
           <ReviewPage bookId={book.id} fontFamily={localFontFamily} navigation={reviewNavigation} />
         )}
+        {pageSheet && renditionRef.current && bookRef.current && (
+          <EpubContactSheet
+            key={`${localFontFamily}:${localFontSize}:${localFontWeight}:${localLineHeight}:${localTextAlign}:${resolvedTheme}`}
+            sheet={pageSheet}
+            rendition={renditionRef.current}
+            book={bookRef.current as unknown as ReaderBookLike}
+            toc={toc}
+            currentCfi={latestCfiRef.current}
+            onSelect={(cfi) => {
+              closeContactSheet();
+              navigateToCfi(cfi);
+            }}
+            onClose={closeContactSheet}
+          />
+        )}
         <EpubReaderToolbar
           toc={toc}
           navigateToTocHref={navigateToTocHref}
@@ -405,6 +434,9 @@ function WorkspaceBookReaderInner({
           onBookmarkPage={handleBookmarkPage}
           isBookmarked={Boolean(currentBookmark)}
           bookmarksLoaded={bookmarksLoaded}
+          onOpenContactSheet={
+            reviewVisible.value || !currentPage ? undefined : () => setContactSheetOpen(true)
+          }
         />
         {selectionPopover &&
           createPortal(
