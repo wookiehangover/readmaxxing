@@ -313,7 +313,9 @@ describe("ReadingDetailsPanel", () => {
 
     renderPanel();
 
-    expect(dispatch).toHaveBeenCalledOnce();
-    expect(dispatch).toHaveBeenCalledWith(hydrateBookmarksRequested(book.id));
+    const expected = hydrateBookmarksRequested(book.id);
+    expect(dispatch.mock.calls.filter(([action]) => action.type === expected.type)).toEqual([
+      [expected],
+    ]);
   });
 });

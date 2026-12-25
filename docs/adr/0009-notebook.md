@@ -203,3 +203,11 @@
 **Consequences.** Both append paths have coverage.
 
 **Code.** `e2e/workspace.spec.ts`
+
+## Photo passages are matched on the device
+
+The server only transcribes a photo. The browser finds the page and its marked passages in the local book file with approximate word matching, because the reader's text is the source of truth and transcription can contain errors. Nothing is saved until the reader reviews the result.
+
+## Photos of notes never calibrate pages
+
+A page number written in a reader's own notes is a reference, not evidence of where the photo belongs in the printed copy. Only book pages that match the text, and manual entries, contribute to printed page numbers.

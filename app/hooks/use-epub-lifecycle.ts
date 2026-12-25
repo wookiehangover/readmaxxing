@@ -198,6 +198,7 @@ export interface UseEpubLifecycleReturn {
   bookProgress: number;
   currentPage: number | null;
   totalPages: number | null;
+  bookPosition: { readonly start: number; readonly end: number } | null;
   navigateToCfi: (cfi: string) => void;
   navigateToTocHref: (href: string) => void;
   flushPositionSave: () => void;
@@ -285,6 +286,7 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
   const [bookProgress, setBookProgress] = useState(0);
   const [totalPages, setTotalPages] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState<number | null>(null);
+  const [bookPosition, setBookPosition] = useState<UseEpubLifecycleReturn["bookPosition"]>(null);
   const [hasRestoredPosition, setHasRestoredPosition] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const ws = useOptionalWorkspace();
@@ -587,6 +589,7 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
           currentSpineHref: relocation.href,
           visibleText: latestReadingUnit.text,
         });
+        setBookPosition(rendition.bookPosition(latestReadingUnit.text));
         if (!suppressPositionSaveRef.current)
           configRef.current.onReadingUnitChange?.(latestReadingUnit);
       }
@@ -943,6 +946,7 @@ export function useEpubLifecycle(inputConfig: UseEpubLifecycleConfig): UseEpubLi
     bookProgress,
     currentPage,
     totalPages,
+    bookPosition,
     navigateToCfi,
     navigateToTocHref,
     flushPositionSave,

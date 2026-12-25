@@ -6,6 +6,7 @@ import { ReadingDetailsPanel } from "~/components/reading-shell/reading-details-
 import { READING_RAIL_MENU_ID } from "~/components/reading-shell/reading-rail-menu-portal";
 import { useReadingRail } from "~/components/reading-shell/reading-rail-context";
 import type { ReadingRailTab } from "~/lib/themis/reading-rail/reading-rail-types";
+import { PageStatus } from "~/components/page-photos/page-status";
 import { ReviewPanel } from "~/components/review/review-panel";
 import { useSignals } from "@preact/signals-react/runtime";
 import { Button } from "~/components/ui/button";
@@ -203,11 +204,7 @@ export function ReadingRail({
             </>
           ) : null}
         </p>
-        {location && location.currentPage !== null && location.totalPages !== null ? (
-          <p className="text-muted-foreground tabular-nums">
-            {location.currentPage} / {location.totalPages}
-          </p>
-        ) : null}
+        {book && location ? <PageStatus bookId={book.id} location={location} /> : null}
       </div>
 
       {panels}

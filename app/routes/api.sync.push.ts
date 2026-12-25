@@ -1,6 +1,9 @@
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { upsertHighlight, softDeleteHighlight } from "~/lib/database/annotation/highlight";
 import { upsertNotebook } from "~/lib/database/annotation/notebook";
+import { upsertPageAnchor } from "~/lib/database/annotation/page-anchor";
+import { parsePageAnchor } from "~/lib/page-anchors/page-anchor-schema";
+import { deletePagePhoto } from "~/lib/storage/page-photo-storage.server";
 import { upsertBookmark, softDeleteBookmark } from "~/lib/database/bookmark/bookmark";
 import {
   upsertBook,
@@ -157,6 +160,14 @@ export async function processEntry(
       return { accepted: true };
     }
 
+    case "page_anchor": {
+      const anchor = parsePageAnchor({ ...(entry.data as object), id: entry.entityId });
+      if (!anchor) return { accepted: false, reason: "Invalid page anchor" };
+      const saved = await upsertPageAnchor(userId, anchor);
+      if (saved && anchor.deletedAt !== undefined) await deletePagePhoto(userId, anchor.id);
+      return { accepted: true };
+    }
+
     case "notebook": {
       if (entry.operation === "put") {
         const data = entry.data as {
@@ -247,10 +258,11 @@ export async function action({ request }: { request: Request }) {
     position: 1,
     highlight: 2,
     bookmark: 3,
-    notebook: 4,
-    chat_session: 5,
-    chat_message: 6,
-    settings: 7,
+    page_anchor: 4,
+    notebook: 5,
+    chat_session: 6,
+    chat_message: 7,
+    settings: 8,
   };
   const sortedChanges = [...body.changes].sort(
     (a, b) => (entityOrder[a.entity] ?? 99) - (entityOrder[b.entity] ?? 99),

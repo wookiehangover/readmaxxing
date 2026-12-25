@@ -53,6 +53,11 @@ function serializeNode(node: JSONContent, prefix: string): string {
       return `> "${text}"`;
     }
 
+    case "pagePhoto": {
+      const page = node.attrs?.printedPage;
+      return page == null ? "*Photo*" : `*Photo of printed page ${page}*`;
+    }
+
     case "outlineIncrement": {
       const locator = node.attrs?.locator;
       const page = node.attrs?.page;

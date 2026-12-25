@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import {
   Bookmark,
   BookmarkCheck,
+  BookOpen,
   Download,
   FastForward,
   Info,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { PrintedPagesDialog } from "~/components/page-photos/printed-pages-dialog";
 import { ShareDialog } from "~/components/share-dialog";
 import { TocList } from "~/components/book-list";
 import {
@@ -410,6 +412,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
   const registeredChatActions = useReadingChatMenuActions();
   const chatActions = registeredChatActions?.bookId === book?.id ? registeredChatActions : null;
   const { activeTab, mobile, setActiveTab } = useReadingRail();
+  const [printedPagesOpen, setPrintedPagesOpen] = useState(false);
   const hasActions = Boolean(
     props.onDownload ||
     props.onBookmarkPage ||
@@ -485,6 +488,12 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
                 Contact sheet
               </DropdownMenuItem>
             ) : null}
+            {book ? (
+              <DropdownMenuItem onClick={() => setPrintedPagesOpen(true)}>
+                <BookOpen className="size-4" />
+                Printed pages
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -558,6 +567,9 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {book && printedPagesOpen ? (
+        <PrintedPagesDialog bookId={book.id} onClose={() => setPrintedPagesOpen(false)} />
+      ) : null}
       <ShareDialog book={book ?? null} open={shareOpen} onOpenChange={setShareOpen} />
     </>
   );

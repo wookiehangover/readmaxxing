@@ -36,6 +36,8 @@ export default [
   route("api/books/:bookId/artifacts", "routes/api.books.$bookId.artifacts.ts"),
   route("api/books/:bookId/artifacts/ingest", "routes/api.books.$bookId.artifacts.ingest.ts"),
   route("api/books/:bookId/artifacts/revisions", "routes/api.books.$bookId.artifacts.revisions.ts"),
+  route("api/page-photos/read", "routes/api.page-photos.read.ts"),
+  route("api/page-photos/:id", "routes/api.page-photos.$id.ts"),
   route("api/reading-agent/status", "routes/api.reading-agent.status.ts"),
   route("api/reading-agent/actions", "routes/api.reading-agent.actions.ts"),
   route("api/reading-agent/debug", "routes/api.reading-agent.debug.ts"),

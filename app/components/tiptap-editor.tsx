@@ -9,6 +9,8 @@ import {
   type HighlightReferenceAttrs,
 } from "~/lib/editor/tiptap-highlight-node";
 import { OutlineIncrement, type OutlineIncrementAttrs } from "~/lib/editor/tiptap-outline-node";
+import { PagePhoto } from "~/lib/editor/tiptap-page-photo-node";
+import { PagePhotoNodeView } from "~/components/page-photos/page-photo-node-view";
 import { cn } from "~/lib/utils";
 
 export type TiptapEditorContent = JSONContent | string;
@@ -187,6 +189,7 @@ export const TiptapEditor = forwardRef<TiptapEditorHandle, TiptapEditorProps>(fu
       OutlineIncrement.configure({
         component: OutlineIncrementView,
       }),
+      PagePhoto.configure({ component: PagePhotoNodeView }),
     ],
     content: content || {
       type: "doc",

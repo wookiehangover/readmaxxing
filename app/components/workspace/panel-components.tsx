@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { AddPhotos } from "~/components/page-photos/add-photos";
 import { WorkspaceNotebook } from "~/components/workspace-notebook";
 import { useWorkspace } from "~/lib/context/workspace-context";
 import { useAppStore } from "~/lib/themis/provider";
@@ -56,14 +57,17 @@ export function WorkspaceNotebookPanel({
   );
 
   return (
-    <WorkspaceNotebook
-      bookId={bookId}
-      bookTitle={bookTitle}
-      chromeless={chromeless}
-      onNavigateToCfi={handleNavigateToCfi}
-      onDeleteHighlight={handleDeleteHighlight}
-      onRegisterAppendHighlight={handleRegisterAppendHighlight}
-      onUnregisterAppendHighlight={handleUnregisterAppendHighlight}
-    />
+    <>
+      <AddPhotos bookId={bookId} />
+      <WorkspaceNotebook
+        bookId={bookId}
+        bookTitle={bookTitle}
+        chromeless={chromeless}
+        onNavigateToCfi={handleNavigateToCfi}
+        onDeleteHighlight={handleDeleteHighlight}
+        onRegisterAppendHighlight={handleRegisterAppendHighlight}
+        onUnregisterAppendHighlight={handleUnregisterAppendHighlight}
+      />
+    </>
   );
 }

@@ -13,6 +13,7 @@ import {
   pushChangesWithResult,
   type PushContext,
 } from "./push";
+import { uploadPendingPagePhotos } from "./page-photo-uploads";
 import { pullChanges as pullChangesImpl } from "./pull";
 import type { UploadRetryEntry } from "./upload-retry";
 
@@ -137,6 +138,7 @@ export function makeSyncEngine(config: SyncEngineConfig): SyncEngine {
         verifyExistingRemoteUrls: true,
       });
     }
+    await uploadPendingPagePhotos(isStopped);
 
     await doPush();
   };

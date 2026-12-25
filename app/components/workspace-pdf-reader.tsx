@@ -142,7 +142,10 @@ function WorkspacePdfReaderInner({
     panelRef,
     onAfterRender: reapplyAllHighlights,
   });
-  useReadingLocation(book.id, currentChapterLabel, currentPage, totalPages);
+  useReadingLocation(book.id, currentChapterLabel, currentPage, totalPages, {
+    start: currentPage,
+    end: currentPage + 1,
+  });
 
   const bookmarkSyncVersion = useSyncListener(["bookmark"]);
   const store = useAppStore();
@@ -152,6 +155,10 @@ function WorkspacePdfReaderInner({
   useEffect(() => {
     store.dispatch(hydrateBookmarksRequested(book.id));
   }, [book.id, bookmarkSyncVersion, store]);
+
+  useEffect(() => {
+    reapplyAllHighlights();
+  }, [currentPage, reapplyAllHighlights]);
 
   const highlightsLoadedRef = useRef(false);
   useEffect(() => {
