@@ -31,6 +31,8 @@ The iframe does not inherit parent-page CSS (including Tailwind dark mode) or fo
 
 Persist package-relative `href` + CFI/text locators, never blob URLs or viewport page numbers. Full package docs: [packages/epub-successor/README.md](../packages/epub-successor/README.md).
 
+The contact sheet (`app/components/contact-sheet/`) browses all pages in a virtualized grid. EPUB pages come from the package's `PageSheet`; PDF pages are canvas thumbnails.
+
 PDFs render via pdfjs (`app/lib/pdf/`, `app/components/workspace-pdf-reader.tsx`) and do not use this package.
 
 ## Settings & reading positions

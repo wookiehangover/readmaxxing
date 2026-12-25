@@ -66,6 +66,8 @@ interface PdfReaderViewProps {
   tocOpen: boolean;
   setTocOpen: React.Dispatch<React.SetStateAction<boolean>>;
   goToPage: (page: number) => void;
+  contactSheetOpen?: boolean;
+  onOpenContactSheet?: () => void;
 }
 
 export function PdfReaderView({
@@ -106,6 +108,8 @@ export function PdfReaderView({
   tocOpen,
   setTocOpen,
   goToPage,
+  contactSheetOpen = false,
+  onOpenContactSheet,
 }: PdfReaderViewProps) {
   const lastSwipeAtRef = useRef(0);
   const currentPageRef = useRef(currentPage);
@@ -185,9 +189,10 @@ export function PdfReaderView({
               if (typeof destination === "number") goToPage(destination + 1);
             } catch {}
           }}
+          onOpenContactSheet={onOpenContactSheet}
         />
       </ReadingRailMenuPortal>
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative flex-1 overflow-hidden" inert={contactSheetOpen}>
         {searchOpen && (
           <div className="absolute top-0 right-0 left-0 z-10">
             <SearchBar
@@ -226,6 +231,7 @@ export function PdfReaderView({
         )}
       </div>
       <div
+        inert={contactSheetOpen}
         className={cn(
           "relative flex h-10 items-center justify-center px-2 transition-all duration-300 ease-in-out",
           {

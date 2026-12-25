@@ -5,6 +5,7 @@ import {
   Download,
   FastForward,
   Info,
+  LayoutGrid,
   Library,
   MoreHorizontal,
   Plus,
@@ -70,6 +71,7 @@ interface ReaderActionsMenuProps {
 interface ReaderSettingsMenuProps extends ReaderFormattingMenuProps, ReaderActionsMenuProps {
   toc?: TocEntry[];
   onNavigateToToc?: (href: string) => void;
+  onOpenContactSheet?: () => void;
 }
 
 const layoutOptions: { value: ReaderLayout; label: string }[] = [
@@ -407,7 +409,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
   const { isAuthenticated, shareOpen, setShareOpen, handleShare } = useReaderActionState(book);
   const registeredChatActions = useReadingChatMenuActions();
   const chatActions = registeredChatActions?.bookId === book?.id ? registeredChatActions : null;
-  const { activeTab, setActiveTab } = useReadingRail();
+  const { activeTab, mobile, setActiveTab } = useReadingRail();
   const hasActions = Boolean(
     props.onDownload ||
     props.onBookmarkPage ||
@@ -471,6 +473,17 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
                   </ul>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+            ) : null}
+            {props.onOpenContactSheet ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  if (mobile) setActiveTab("Read");
+                  props.onOpenContactSheet?.();
+                }}
+              >
+                <LayoutGrid className="size-4" />
+                Contact sheet
+              </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />

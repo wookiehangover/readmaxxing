@@ -156,6 +156,7 @@ interface EpubReaderToolbarProps {
   onBookmarkPage?: () => void | Promise<void>;
   isBookmarked?: boolean;
   bookmarksLoaded?: boolean;
+  onOpenContactSheet?: () => void;
 }
 
 export function EpubReaderToolbar({
@@ -172,6 +173,7 @@ export function EpubReaderToolbar({
   onBookmarkPage,
   isBookmarked,
   bookmarksLoaded = true,
+  onOpenContactSheet,
 }: EpubReaderToolbarProps) {
   return (
     <ReadingRailMenuPortal>
@@ -188,6 +190,7 @@ export function EpubReaderToolbar({
         bookmarksLoaded={bookmarksLoaded}
         toc={toc}
         onNavigateToToc={navigateToTocHref}
+        onOpenContactSheet={onOpenContactSheet}
       />
     </ReadingRailMenuPortal>
   );

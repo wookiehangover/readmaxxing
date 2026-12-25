@@ -1,5 +1,4 @@
 import {
-  assembleSectionDocument,
   CONTENT_IFRAME_SANDBOX,
   type ContentTransform,
 } from "../content-pipeline/content-pipeline";
@@ -11,7 +10,6 @@ import {
   ResourceUrlManager,
   type ResourceUrlLease,
   type ResourceUrlScope,
-  rewriteXhtml,
 } from "../resource-loader/urls";
 import {
   alignPaginationToRange,
@@ -25,12 +23,8 @@ import {
   type PageScrollAnimation,
   type PaginatedLayoutState,
 } from "./paginated";
-import {
-  buildPreferenceCss,
-  mergePreferences,
-  type NavigatorFlow,
-  type NavigatorPreferences,
-} from "./preferences";
+import { mergePreferences, type NavigatorFlow, type NavigatorPreferences } from "./preferences";
+import { prepareSection, type PreparedSection } from "./prepare-section";
 import { nextAnimationFrame, settleSection } from "./section-layout";
 import { resolveCfi } from "../locations/cfi";
 import {
@@ -50,8 +44,6 @@ export type {
   NavigatorTheme,
 } from "./preferences";
 
-const DEFAULT_READER_CSS =
-  "html,body{box-sizing:border-box;margin:0;min-height:100%;}body{overflow-wrap:anywhere;}";
 const DEFAULT_SETTLE_TIMEOUT_MS = 3_000;
 const DEFAULT_PAGE_TURN_DURATION_MS = 250;
 
@@ -112,13 +104,6 @@ interface SectionMount {
   contentRange?: NavigatorContentRange;
   restoreContent?: () => void;
   scrollTop?: number;
-}
-
-interface PreparedSection {
-  readonly href: PublicationPath;
-  readonly spineIndex: number;
-  readonly scope: ResourceUrlScope;
-  readonly documentLease: ResourceUrlLease;
 }
 
 interface SameSectionInteractiveTurn {
@@ -299,12 +284,15 @@ export class Navigator extends EventTarget {
     let prepared: PreparedSection | undefined;
     let mount: SectionMount | undefined;
     try {
-      prepared = await this.#prepareSection(
-        resolved.href,
-        resolved.spineIndex,
-        operationId,
-        controller.signal,
-      );
+      prepared = await prepareSection({
+        urlManager: this.#urlManager,
+        href: resolved.href,
+        spineIndex: resolved.spineIndex,
+        documentKey: operationId,
+        preferences: this.#preferences,
+        transforms: this.#security.transforms,
+        signal: controller.signal,
+      });
       this.#assertCurrent(operationId, controller.signal);
       mount = this.#mount(prepared, operationId, outgoing);
       prepared = undefined;
@@ -634,44 +622,6 @@ export class Navigator extends EventTarget {
     if (this.#ownsUrlManager) this.#urlManager.dispose();
     this.#relocation = undefined;
     this.#setState("idle");
-  }
-
-  async #prepareSection(
-    href: PublicationPath,
-    spineIndex: number,
-    documentKey: number | string,
-    signal: AbortSignal,
-  ): Promise<PreparedSection> {
-    const scope = this.#urlManager.createScope();
-    let documentLease: ResourceUrlLease | undefined;
-    try {
-      const source = await this.#security.resourceProvider.readText(href, signal);
-      const rewritten = await rewriteXhtml(source, href, scope, signal);
-      throwIfAborted(signal);
-      const document = new DOMParser().parseFromString(rewritten, "application/xhtml+xml");
-      if (document.getElementsByTagName("parsererror").length > 0) {
-        throw new Error(`Cannot render malformed publication section: ${href}`);
-      }
-      const assembled = assembleSectionDocument(document, {
-        context: { sectionHref: href, spineIndex },
-        transforms: this.#security.transforms,
-        readerBaseCss: this.#preferences.readerBaseCss ?? DEFAULT_READER_CSS,
-        preferenceCss: buildPreferenceCss(this.#preferences),
-      });
-      documentLease = await this.#urlManager.acquireGenerated(
-        `section:${documentKey}:${href}`,
-        href,
-        assembled.html,
-        "application/xhtml+xml",
-        signal,
-      );
-      return { href, spineIndex, scope, documentLease };
-    } catch (cause) {
-      documentLease?.dispose();
-      scope.dispose();
-      if (signal.aborted) throw abortError();
-      throw cause;
-    }
   }
 
   #mount(

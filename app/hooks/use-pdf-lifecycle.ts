@@ -38,6 +38,7 @@ export interface UsePdfLifecycleReturn {
   toc: TocEntry[];
   currentChapterLabel: string | null;
   chapterLabelForPage: (page: number) => string | null;
+  chapterStarts: readonly PdfChapterStart[];
   currentPage: number;
   totalPages: number;
   bookProgress: number;
@@ -55,6 +56,7 @@ export interface UsePdfLifecycleReturn {
 
 const pendingCarouselPages = new WeakMap<object, Promise<boolean>>();
 const PDF_RENDERING_FINISHED = 3;
+export const PDF_DARK_PAGE_COLORS = { background: "#1a1a2e", foreground: "#e0e0e0" };
 
 function isPdfPageRenderFinished(viewer: any, pageView: any): boolean {
   if (typeof viewer.renderingQueue?.isViewFinished === "function") {
@@ -376,7 +378,7 @@ export function usePdfLifecycle(config: UsePdfLifecycleConfig): UsePdfLifecycleR
       el.appendChild(viewerDiv);
 
       const isDark = resolveTheme(configRef.current.theme) === "dark";
-      const pageColors = isDark ? { background: "#1a1a2e", foreground: "#e0e0e0" } : undefined;
+      const pageColors = isDark ? PDF_DARK_PAGE_COLORS : undefined;
 
       const viewer = new pdfjsViewer.PDFViewer({
         container: el,
@@ -573,7 +575,7 @@ export function usePdfLifecycle(config: UsePdfLifecycleConfig): UsePdfLifecycleR
     const viewer = viewerRef.current;
     if (!viewer || !pdfDocRef.current) return;
     const isDark = resolveTheme(config.theme) === "dark";
-    const pageColors = isDark ? { background: "#1a1a2e", foreground: "#e0e0e0" } : null;
+    const pageColors = isDark ? PDF_DARK_PAGE_COLORS : null;
     viewer.pageColors = pageColors;
     viewer.refresh(false);
   }, [config.theme]);
@@ -589,6 +591,7 @@ export function usePdfLifecycle(config: UsePdfLifecycleConfig): UsePdfLifecycleR
     toc,
     currentChapterLabel,
     chapterLabelForPage,
+    chapterStarts,
     currentPage,
     totalPages,
     bookProgress,
