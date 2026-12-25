@@ -247,3 +247,7 @@
 ## Printed page estimates start from a typical page size
 
 Two matched pages at least 20 printed pages apart give a measured rate. Before that, an EPUB uses a blend of the last matched page and a typical 1.4 printed pages per position. The matched page alone is misleading early in a book, where front matter would make every later estimate far too low. A PDF assumes one printed page per PDF page. When matched pages contradict each other, the newest wins.
+
+## Printed page matches survive demo adoption
+
+Signing up copies the demo book to a new book ID. Page anchors without photos are copied with new IDs, so page numbers set before signing up are kept.

@@ -16,7 +16,8 @@ import {
   type PhotoDraft,
   type SearchableBook,
 } from "~/lib/page-anchors/photo-draft";
-import { preparePhoto } from "~/lib/page-anchors/prepare-photo";
+import { AnnotationService } from "~/lib/stores/annotations-store";
+import { preparePhoto, UnsupportedPhotoError } from "~/lib/page-anchors/prepare-photo";
 import { parsePrintedPage } from "~/lib/page-anchors/printed-pages";
 import {
   addHighlightRequested,
@@ -33,6 +34,7 @@ export interface PhotoImportItem {
   readonly photo: Blob | null;
   readonly draft: PhotoDraft | null;
   readonly error: string | null;
+  readonly canRetry: boolean;
 }
 
 function errorMessage(error: unknown): string {
@@ -51,7 +53,6 @@ export function usePhotoImport(bookId: string) {
   const { anchors, printedPages } = usePageAnchors(bookId);
   const location = useBookLocation(bookId);
   const highlights = store.annotationsSelectors.selectHighlightsByBook.useValue(bookId);
-  const notebook = store.annotationsSelectors.selectNotebookByBookId.useValue(bookId);
   const [items, setItems] = useState<readonly PhotoImportItem[]>([]);
   const [saving, setSaving] = useState(false);
   const bookRef = useRef<Promise<SearchableBook> | null>(null);
@@ -83,7 +84,10 @@ export function usePhotoImport(bookId: string) {
           bookRef.current?.catch(() => {
             bookRef.current = null;
           });
-          updateItem(item.id, { error: errorMessage(error) });
+          updateItem(item.id, {
+            error: errorMessage(error),
+            canRetry: !(error instanceof UnsupportedPhotoError),
+          });
         } finally {
           readingRef.current.delete(item.id);
           if (!controller.signal.aborted) readNext();
@@ -100,6 +104,7 @@ export function usePhotoImport(bookId: string) {
         photo: null,
         draft: null,
         error: null,
+        canRetry: true,
       }));
       setItems((current) => [...current, ...added]);
       queueRef.current.push(...added);
@@ -161,7 +166,8 @@ export function usePhotoImport(bookId: string) {
     };
   };
 
-  const save = async (): Promise<void> => {
+  const save = async (): Promise<string[]> => {
+    const saved: string[] = [];
     setSaving(true);
     try {
       const known = [...highlights];
@@ -193,15 +199,28 @@ export function usePhotoImport(bookId: string) {
           const content = withoutTrailingBlank(editor.getContent().content);
           editor.replaceContentFrom(content.length, result.nodes);
         } else {
-          const content = [...withoutTrailingBlank(notebook?.content.content), ...result.nodes];
-          store.dispatch(updateNotebookRequested(bookId, { type: "doc", content }, true));
+          const stored = await AnnotationService.getNotebook(bookId);
+          const content = [...withoutTrailingBlank(stored?.content.content), ...result.nodes];
+          await new Promise<void>((resolve, reject) => {
+            store.dispatch(
+              updateNotebookRequested(
+                bookId,
+                { type: "doc", content },
+                true,
+                () => resolve(),
+                (error) => reject(new Error(error)),
+              ),
+            );
+          });
         }
         setItems((current) => current.filter((item) => item.id !== id));
+        saved.push(id);
       }
+      return saved;
     } finally {
       setSaving(false);
     }
   };
 
-  return { items, saving, addFiles, removeItem, retryItem, updateItem, reset, save };
+  return { items, anchors, saving, addFiles, removeItem, retryItem, updateItem, reset, save };
 }

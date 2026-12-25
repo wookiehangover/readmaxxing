@@ -11,10 +11,12 @@ import { cn } from "~/lib/utils";
 
 function DraftEditor({
   draft,
+  alreadyAdded,
   disabled,
   onChange,
 }: {
   draft: PhotoDraft;
+  alreadyAdded: boolean;
   disabled: boolean;
   onChange: (draft: PhotoDraft) => void;
 }) {
@@ -35,6 +37,9 @@ function DraftEditor({
           className="h-7 w-16 tabular-nums"
         />
       </div>
+      {alreadyAdded ? (
+        <p className="text-xs text-muted-foreground">You already added a photo of this page.</p>
+      ) : null}
       {draft.isBookPage && !draft.place ? (
         <p className="text-xs text-muted-foreground">
           This page was not found in the book. The photo will be saved at your current page.
@@ -61,7 +66,25 @@ function DraftEditor({
                     Not found in the book. Saved as a quote only.
                   </p>
                 )}
-                {passage.note ? <p className="px-2.5 pt-1 text-sm">{passage.note}</p> : null}
+                {passage.note !== null ? (
+                  <Textarea
+                    aria-label={`Note on “${passage.match?.text ?? passage.quote}”`}
+                    rows={1}
+                    disabled={disabled}
+                    value={passage.note}
+                    onChange={(event) =>
+                      onChange({
+                        ...draft,
+                        passages: draft.passages.map((current) =>
+                          current.id === passage.id
+                            ? { ...current, note: event.target.value }
+                            : current,
+                        ),
+                      })
+                    }
+                    className="min-h-0 resize-none rounded-none border-transparent py-1.5 shadow-none hover:bg-foreground/[0.02] focus-visible:border-transparent focus-visible:bg-foreground/[0.02] focus-visible:ring-0 dark:bg-transparent"
+                  />
+                ) : null}
               </div>
               <Button
                 variant="ghost"
@@ -95,12 +118,14 @@ function DraftEditor({
 
 export function PhotoImportCard({
   item,
+  alreadyAdded,
   disabled,
   onChange,
   onRemove,
   onRetry,
 }: {
   item: PhotoImportItem;
+  alreadyAdded: boolean;
   disabled: boolean;
   onChange: (draft: PhotoDraft) => void;
   onRemove: () => void;
@@ -120,13 +145,22 @@ export function PhotoImportCard({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {item.draft ? (
-          <DraftEditor draft={item.draft} disabled={disabled} onChange={onChange} />
+          <DraftEditor
+            draft={item.draft}
+            alreadyAdded={alreadyAdded}
+            disabled={disabled}
+            onChange={onChange}
+          />
         ) : item.error ? (
           <div role="alert" className="flex flex-col items-start gap-2 pr-8">
             <p>{item.error}</p>
-            <Button variant="secondary" size="sm" onClick={onRetry}>
-              Try again
-            </Button>
+            {item.canRetry ? (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                Try again
+              </Button>
+            ) : (
+              <p className="max-w-full truncate text-xs text-muted-foreground">{item.file.name}</p>
+            )}
           </div>
         ) : (
           <p role="status" className="animate-pulse text-muted-foreground">

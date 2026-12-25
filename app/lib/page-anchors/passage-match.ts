@@ -37,7 +37,6 @@ const DRIFT_WORDS = 24;
 const MIN_PAGE_SCORE = 0.25;
 const MIN_PAGE_VOTES = 4;
 const MAX_PASSAGE_COST = 0.34;
-const CLOSING_PUNCTUATION = /^[’”"')\]]*[.!?…]+[’”"')\]]*/u;
 const MIN_UNLOCATED_PASSAGE_WORDS = 5;
 
 function wordsOf(text: string): Omit<Word, "section">[] {
@@ -196,6 +195,13 @@ function precedingAgreement(book: BookWords, from: number, before: readonly stri
   return agreement;
 }
 
+function closingPunctuation(text: string, quote: string): number {
+  const marked = quote.match(/[^\p{L}\p{N}\s“”"‘’']*(?=[“”"‘’']*$)/u)?.[0] ?? "";
+  let length = 0;
+  while (length < marked.length && text[length] === marked[length]) length += 1;
+  return length;
+}
+
 export function matchPassage(
   book: BookWords,
   quote: string,
@@ -230,6 +236,6 @@ export function matchPassage(
   const inSection = matched.filter((word) => word.section === sectionIndex);
   const end = inSection.at(-1)!.end;
   const text = book.sections.find((section) => section.index === sectionIndex)!.text;
-  const closing = text.slice(end, end + 6).match(CLOSING_PUNCTUATION)?.[0].length ?? 0;
+  const closing = closingPunctuation(text.slice(end, end + 8), quote.trim());
   return { sectionIndex, start: inSection[0]!.start, end: end + closing };
 }

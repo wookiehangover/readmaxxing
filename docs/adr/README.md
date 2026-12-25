@@ -12,8 +12,8 @@ Decisions that used to live in code comments. One file per area. Add new decisio
 | [0006](0006-reader-ui.md)  | Reader and library UI | 49        |
 | [0007](0007-workspace.md)  | Workspace             | 8         |
 | [0008](0008-chat.md)       | Chat                  | 42        |
-| [0009](0009-notebook.md)   | Notebook              | 22        |
+| [0009](0009-notebook.md)   | Notebook              | 24        |
 | [0010](0010-server-api.md) | Server API            | 15        |
 | [0011](0011-build.md)      | Build and tooling     | 7         |
 | [0012](0012-testing.md)    | Testing               | 45        |
-| [0013](0013-other.md)      | Other                 | 25        |
+| [0013](0013-other.md)      | Other                 | 26        |

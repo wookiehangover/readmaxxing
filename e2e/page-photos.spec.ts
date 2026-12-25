@@ -207,3 +207,44 @@ test("a PDF page photo highlights its passage and sets the printed page", async 
   await expect(page.locator(".pdf-highlight-overlay > div").first()).toBeVisible();
   await capture(page, "pdf-desktop");
 });
+
+test("photos added away from Notes keep earlier notes and every photo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await installReviewFixture(page);
+  await page.route("**/api/page-photos/*", (route) => route.fulfill({ json: { ok: true } }));
+  const responses = [bookPageReading, notesReading];
+  await page.route("**/api/page-photos/read", (route) =>
+    route.fulfill({ json: responses.shift() }),
+  );
+  const [bookPage, notes] = [await photographBookPage(page), await photographNotes(page)];
+  await openGatsby(page);
+  const editor = page.locator(".ProseMirror:visible").first();
+  await page.getByRole("tab", { name: "Notes", exact: true }).click();
+  await editor.click();
+  await page.keyboard.type("Written before the photos");
+  await page.getByRole("tab", { name: "Discuss", exact: true }).click();
+
+  await page.getByRole("button", { name: "Reader menu", exact: true }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "Add photos", exact: true }).click();
+  await (
+    await chooser
+  ).setFiles([
+    { name: "page.jpg", mimeType: "image/jpeg", buffer: bookPage },
+    { name: "notes.jpg", mimeType: "image/jpeg", buffer: notes },
+  ]);
+  const dialog = page.getByRole("dialog", { name: "Add to notebook" });
+  await expect(dialog.getByText("Reading photo…")).toHaveCount(0);
+  await dialog.getByLabel(/^Note on “Reserving/).fill("he judges all of them");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add to notebook", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(editor.getByText("Written before the photos")).toBeVisible();
+  await expect(editor.getByRole("button", { name: /Open photo/ })).toHaveCount(2);
+  await expect(editor.getByText("he judges all of them")).toBeVisible();
+  await expect(editor.getByRole("button", { name: /Open photo/ }).first()).toBeInViewport();
+});

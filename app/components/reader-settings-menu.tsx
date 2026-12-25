@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
+  Camera,
   Download,
   FastForward,
   Info,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { AddPhotos, type AddPhotosHandle } from "~/components/page-photos/add-photos";
 import { PrintedPagesDialog } from "~/components/page-photos/printed-pages-dialog";
 import { ShareDialog } from "~/components/share-dialog";
 import { TocList } from "~/components/book-list";
@@ -412,6 +414,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
   const registeredChatActions = useReadingChatMenuActions();
   const chatActions = registeredChatActions?.bookId === book?.id ? registeredChatActions : null;
   const { activeTab, mobile, setActiveTab } = useReadingRail();
+  const addPhotosRef = useRef<AddPhotosHandle>(null);
   const [printedPagesOpen, setPrintedPagesOpen] = useState(false);
   const hasActions = Boolean(
     props.onDownload ||
@@ -494,6 +497,12 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
                 Printed pages
               </DropdownMenuItem>
             ) : null}
+            {book ? (
+              <DropdownMenuItem onClick={() => addPhotosRef.current?.choosePhotos()}>
+                <Camera className="size-4" />
+                Add photos
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -567,6 +576,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {book ? <AddPhotos ref={addPhotosRef} bookId={book.id} /> : null}
       {book && printedPagesOpen ? (
         <PrintedPagesDialog bookId={book.id} onClose={() => setPrintedPagesOpen(false)} />
       ) : null}

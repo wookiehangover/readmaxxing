@@ -6,9 +6,11 @@ const ATTEMPTS = [
   { side: 1600, quality: 0.7 },
 ] as const;
 
+export class UnsupportedPhotoError extends Error {}
+
 export async function preparePhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => {
-    throw new Error("This image format is not supported here. Try a JPEG or PNG.");
+    throw new UnsupportedPhotoError("This file cannot be opened here. Use a JPEG or PNG photo.");
   });
   try {
     for (const { side, quality } of ATTEMPTS) {

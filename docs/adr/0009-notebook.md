@@ -211,3 +211,11 @@ The server only transcribes a photo. The browser finds the page and its marked p
 ## Photos of notes never calibrate pages
 
 A page number written in a reader's own notes is a reference, not evidence of where the photo belongs in the printed copy. Only book pages that match the text, and manual entries, contribute to printed page numbers.
+
+## Photo entries are appended to the stored notebook when Notes is closed
+
+Photos can be added from any reading tab, so the notebook editor may not be mounted and the store may not hold its content. Each photo then reads the saved notebook and waits for its write to finish before the next one, so entries never overwrite each other or earlier notes.
+
+## Uncertain handwriting is marked, not dropped
+
+The model gives its best reading and adds `[?]` to words, names, and numbers it is unsure of. `[illegible]` is only for words with no plausible reading. A marked guess is quicker to correct in the review than a gap.

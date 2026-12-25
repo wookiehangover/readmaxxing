@@ -27,18 +27,22 @@ export function PageStatus({ bookId, location }: { bookId: string; location: Rea
       )
     : undefined;
 
+  const pages = `${currentPage} / ${totalPages}${
+    printed
+      ? ` · Printed ${printed.first === printed.last ? printed.last : `${printed.first}–${printed.last}`}`
+      : ""
+  }`;
+
   return (
     <div className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
       <Button
         variant="ghost"
         className="h-auto rounded-sm border-0 p-0 text-xs font-normal hover:bg-transparent hover:underline"
         title="Printed page numbers"
+        aria-label={`${pages}, set printed page numbers`}
         onClick={() => setDialogOpen(true)}
       >
-        {currentPage} / {totalPages}
-        {printed
-          ? ` · Printed ${printed.first === printed.last ? printed.last : `${printed.first}–${printed.last}`}`
-          : null}
+        {pages}
       </Button>
       {photo ? (
         <Button

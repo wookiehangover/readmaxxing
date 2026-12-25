@@ -12,7 +12,7 @@ export function PagePhotoNodeView({ node }: ReactNodeViewProps) {
   const label = photoLabel(anchor ? anchor.printedPage : printedPage);
 
   return (
-    <NodeViewWrapper className="mt-6 mb-3" contentEditable={false}>
+    <NodeViewWrapper className="mt-6 mb-3" contentEditable={false} data-page-photo={anchorId}>
       <button
         type="button"
         data-drag-handle

@@ -28,7 +28,7 @@ export interface SearchableBook {
 export interface DraftPassage {
   readonly id: string;
   readonly quote: string;
-  readonly note: string;
+  readonly note: string | null;
   readonly match: ResolvedPassage | null;
 }
 
@@ -75,7 +75,7 @@ export function draftFromReading(reading: PhotoReading, book: SearchableBook): P
       return {
         id: crypto.randomUUID(),
         quote,
-        note: note ?? "",
+        note,
         range,
         match: range ? book.text.resolvePassage(range) : null,
       };
@@ -103,7 +103,8 @@ export function photoToNotebook(
   const nodes: JSONContent[] = [
     { type: "pagePhoto", attrs: { anchorId: anchor.id, printedPage: anchor.printedPage ?? null } },
   ];
-  for (const { quote, note, match } of draft.passages) {
+  for (const { quote, match, ...passage } of draft.passages) {
+    const note = passage.note?.trim() ?? "";
     if (match) {
       const known = [...existing, ...highlights].find(
         ({ cfiRange }) => cfiRange === match.cfiRange,
@@ -114,7 +115,7 @@ export function photoToNotebook(
         bookId: anchor.bookId,
         color: HIGHLIGHT_COLOR,
         createdAt: Date.now(),
-        ...(note.trim() ? { note: note.trim() } : {}),
+        ...(note ? { note } : {}),
       };
       if (!known) highlights.push(highlight);
       nodes.push({
@@ -129,9 +130,11 @@ export function photoToNotebook(
     } else {
       nodes.push({ type: "blockquote", content: [paragraph(quote)] });
     }
-    if (note.trim()) nodes.push(paragraph(note.trim()));
+    if (note) nodes.push(paragraph(note));
   }
-  if (draft.notes.trim()) nodes.push(...(markdownToTiptapJson(draft.notes).content ?? []));
+  if (draft.notes.trim()) {
+    nodes.push(...(markdownToTiptapJson(draft.notes, { keepLineBreaks: true }).content ?? []));
+  }
   nodes.push({ type: "paragraph" });
   return { highlights, nodes };
 }
