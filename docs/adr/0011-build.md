@@ -73,3 +73,13 @@
 **Consequences.** Offline navigation works.
 
 **Code.** `vite.config.ts`
+
+## Production builds apply database migrations
+
+**Context.** Migrations were applied by hand before each deploy. Production, preview and development share one `DATABASE_URL` on Vercel, and the URL may point at a transaction pooler.
+
+**Decision.** `vercel.json` runs `scripts/migrate.ts` after a successful build when `VERCEL_ENV` is `production`. Each migration commits together with its row in `readmax.schema_migration`, under a transaction-level advisory lock rather than a session lock. A database migrated by hand has no records, so its first run replays every file; 001 and 008 were made safe to replay for this.
+
+**Consequences.** A failed migration stops the deploy. Migrations must work with the version that is still live. A preview that needs a new table does not have it until the migration reaches production.
+
+**Code.** `scripts/migrate.ts#runMigrations`
