@@ -14,6 +14,6 @@ Decisions that used to live in code comments. One file per area. Add new decisio
 | [0008](0008-chat.md)       | Chat                  | 42        |
 | [0009](0009-notebook.md)   | Notebook              | 20        |
 | [0010](0010-server-api.md) | Server API            | 15        |
-| [0011](0011-build.md)      | Build and tooling     | 7         |
+| [0011](0011-build.md)      | Build and tooling     | 8         |
 | [0012](0012-testing.md)    | Testing               | 45        |
 | [0013](0013-other.md)      | Other                 | 24        |

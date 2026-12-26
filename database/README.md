@@ -3,7 +3,7 @@
 All server persistence lives in the `readmax` Postgres schema. Files in this directory are split into two groups:
 
 - `readmax/` — baseline schema (tables created the first time a database is provisioned). Apply these once, in order, on a fresh database.
-- `migrations/` — numbered, forward-only SQL patches applied on top of the baseline. Each migration is idempotent (uses `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`) and wrapped in a single transaction, so re-running it against a database that already has the change is a no-op.
+- `migrations/` — numbered, forward-only SQL patches applied on top of the baseline. `scripts/migrate.ts` applies each one once and records it in `readmax.schema_migration`.
 
 ## Baseline schema
 
@@ -19,14 +19,22 @@ psql "$DATABASE_URL" -f database/readmax/settings.sql
 
 ## Migrations
 
-Apply migrations in numeric order. Each migration is a single transaction; if one fails, re-running it is safe.
-
 ```bash
-for f in database/migrations/*.sql; do
-  echo "Applying $f"
-  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
-done
+pnpm db:migrate
 ```
+
+This applies pending migrations in file-name order, using `DATABASE_URL`.
+
+### Production deploys
+
+The build command in `vercel.json` runs `pnpm db:migrate` after a successful production build. If a migration fails, the deploy fails and the current version stays live. Preview deploys never migrate, because they share the production database.
+
+### Writing a migration
+
+- Add the next numbered file. Do not edit or rename a migration that has been deployed.
+- Keep it compatible with the version that is already live: that version keeps running until the new one replaces it, and stays live if the deploy fails later. Add columns and tables first; remove or rename old ones in a later deploy.
+- Each file runs in one transaction with its record, so a failure leaves nothing behind.
+- `CREATE INDEX CONCURRENTLY` cannot run in a transaction. Put it in its own file, one statement per `;` at a line end, and use `IF NOT EXISTS`. If a build is interrupted, the run fails and names the unfinished index: drop it, then retry.
 
 ### Apply order
 
@@ -42,18 +50,3 @@ done
 | 013 | `013-magic-links.sql`                          | Add `readmax.magic_link` for timeboxed login links.                                                                                   | Safe to re-run.                     |
 | 015 | `015-reading-artifacts.sql`                    | Add deduplicated ingest units, current reading artifacts, and wiki-style artifact revisions.                                          | Safe to re-run.                     |
 | 016 | `016-reading-ingest-queue.sql`                 | Add due/retry fields, one per-user ReadingScribe lease, and per-unit token usage records.                                             | Apply after 015; safe to re-run.    |
-
-### Deploy checklist (chat-sync branch → main)
-
-These migrations are new on this feature branch and must be applied before the corresponding server code is deployed:
-
-1. `005-chat-active-stream-and-book-chapters.sql` — must land **before** deploying the new `/api/chat` and `/api/chat/resume/:sessionId` routes; those routes write and read `chat_session.active_stream_id` and the `book_chapters` cache.
-2. `006-highlight-text-anchor-and-note.sql` — must land **before** deploying the server-side `create_highlight` AI tool; the tool inserts rows with `text_anchor` and `note` populated.
-
-Migrations 001–003 are already live on `origin/main` and do not need to be re-applied for this deploy.
-
-### Idempotency notes
-
-- Every statement uses `IF NOT EXISTS` or `ADD COLUMN IF NOT EXISTS`, so re-applying a migration against a database that already has the change is a no-op.
-- Migrations are wrapped in `BEGIN ... COMMIT`. If any statement fails, the whole migration rolls back — re-run once the underlying issue is fixed.
-- There is no dedicated migration tracking table. Operators are responsible for applying migrations in numeric order; idempotency makes double-applying safe.

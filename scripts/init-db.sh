@@ -41,14 +41,6 @@ psql "$BASE_URL" -v ON_ERROR_STOP=1 -f database/readmax/share.sql
 
 # Apply all migrations in order
 echo "Applying migrations..."
-for migration in database/migrations/*.sql; do
-  if [ "$migration" = "database/migrations/.gitkeep" ]; then
-    continue
-  fi
-  if [ -f "$migration" ]; then
-    echo "  Applying $(basename "$migration")..."
-    psql "$BASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-  fi
-done
+node scripts/migrate.ts
 
 echo "Database initialization complete!"

@@ -84,13 +84,14 @@ All environment variables are optional for offline reading. Sync and related fea
 
 ## Database setup
 
-The app uses a `readmax` Postgres schema. Apply the schema files in order:
+The app uses a `readmax` Postgres schema. Set up a new database:
 
 ```bash
-psql $DATABASE_URL -f database/readmax/core.sql
+bash scripts/init-db.sh
 ```
 
-Migrations are in `database/migrations/` — apply them sequentially.
+Apply new migrations to an existing database with `pnpm db:migrate`. Production
+deploys on Vercel do this automatically. See [database/README.md](./database/README.md).
 
 ## Scripts
 

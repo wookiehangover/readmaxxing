@@ -5,6 +5,7 @@
   "scripts": {
     "cli": "pnpm --silent --filter @readmaxxing/cli build && node packages/cli/bin/readmaxxing.mjs",
     "build": "react-router build && node ./scripts/patch-sw-index-html-revision.mjs",
+    "db:migrate": "node scripts/migrate.ts",
     "dev": "react-router dev",
     "knip": "knip --workspace . --include files,dependencies,unlisted,unresolved",
     "start": "react-router-serve ./build/server/index.js",
