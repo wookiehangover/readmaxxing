@@ -23,11 +23,18 @@ psql "$DATABASE_URL" -f database/readmax/settings.sql
 pnpm db:migrate
 ```
 
-This applies pending migrations in file-name order, using `DATABASE_URL`.
+This applies pending migrations in file-name order, using `MIGRATION_DATABASE_URL` if it is set and `DATABASE_URL` otherwise.
 
 ### Production deploys
 
 The build command in `vercel.json` runs `pnpm db:migrate` after a successful production build. If a migration fails, the deploy fails and the current version stays live. Preview deploys never migrate, because they share the production database.
+
+Migrations need a login that owns the `readmax` tables. The app's login in `DATABASE_URL` cannot change the schema, so set `MIGRATION_DATABASE_URL` in Vercel for Production only. After migrating, the script checks that the app's login can use every table. If it cannot, the deploy fails and prints the `GRANT` to run. To grant access to future tables, run this once with the migration login:
+
+```sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA readmax
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO <app role>;
+```
 
 ### Writing a migration
 

@@ -74,6 +74,7 @@ cp .env.example .env.local
 All environment variables are optional for offline reading. Sync and related features require:
 
 - `DATABASE_URL` — Postgres connection string
+- `MIGRATION_DATABASE_URL` — login that can change the schema, used only by `pnpm db:migrate`. Required for production deploys; defaults to `DATABASE_URL` elsewhere.
 - `WEBAUTHN_RP_ID` — WebAuthn Relying Party ID (e.g. `localhost` for dev, your domain for prod)
 - `WEBAUTHN_RP_ORIGIN` — WebAuthn origin URL (e.g. `http://localhost:5173` for dev)
 - `BLOB_STORAGE_BACKEND` — optional `local` or `vercel` override; defaults to local filesystem storage in development and Vercel Blob elsewhere.
