@@ -74,6 +74,7 @@ cp .env.example .env.local
 All environment variables are optional for offline reading. Sync and related features require:
 
 - `DATABASE_URL` — Postgres connection string
+- `MIGRATION_DATABASE_URL` — login that can change the schema, used only by `pnpm db:migrate`. Required for production deploys; defaults to `DATABASE_URL` elsewhere.
 - `WEBAUTHN_RP_ID` — WebAuthn Relying Party ID (e.g. `localhost` for dev, your domain for prod)
 - `WEBAUTHN_RP_ORIGIN` — WebAuthn origin URL (e.g. `http://localhost:5173` for dev)
 - `BLOB_STORAGE_BACKEND` — optional `local` or `vercel` override; defaults to local filesystem storage in development and Vercel Blob elsewhere.
@@ -84,13 +85,14 @@ All environment variables are optional for offline reading. Sync and related fea
 
 ## Database setup
 
-The app uses a `readmax` Postgres schema. Apply the schema files in order:
+The app uses a `readmax` Postgres schema. Set up a new database:
 
 ```bash
-psql $DATABASE_URL -f database/readmax/core.sql
+bash scripts/init-db.sh
 ```
 
-Migrations are in `database/migrations/` — apply them sequentially.
+Apply new migrations to an existing database with `pnpm db:migrate`. Production
+deploys on Vercel do this automatically. See [database/README.md](./database/README.md).
 
 ## Scripts
 
