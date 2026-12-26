@@ -94,16 +94,43 @@ export async function runMigrations(
   return applied;
 }
 
-if (import.meta.main) {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const client = new pg.Client({
-    connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 15_000,
-  });
+async function withClient<T>(connectionString: string, work: (client: pg.Client) => Promise<T>) {
+  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 15_000 });
   await client.connect();
   try {
-    await runMigrations(client);
+    return await work(client);
   } finally {
     await client.end();
   }
+}
+
+async function checkAppAccess(client: MigrationClient) {
+  const result = await client.query(
+    `SELECT quote_ident(current_user) AS role,
+      string_agg(format('%I.%I', schemaname, tablename), ', ' ORDER BY tablename) AS tables
+    FROM pg_tables
+    WHERE schemaname = 'readmax' AND tablename <> 'schema_migration'
+      AND NOT (
+        has_table_privilege(format('%I.%I', schemaname, tablename), 'SELECT')
+        AND has_table_privilege(format('%I.%I', schemaname, tablename), 'INSERT')
+      )`,
+    [],
+  );
+  const { role, tables } = result?.rows[0] ?? {};
+  if (!tables) return;
+  throw new Error(
+    `The app cannot use some tables. Run this with the migration login, then deploy again:\n` +
+      `GRANT SELECT, INSERT, UPDATE, DELETE ON ${tables} TO ${role};`,
+  );
+}
+
+if (import.meta.main) {
+  const { DATABASE_URL, MIGRATION_DATABASE_URL, VERCEL_ENV } = process.env;
+  if (VERCEL_ENV === "production" && !MIGRATION_DATABASE_URL) {
+    throw new Error("MIGRATION_DATABASE_URL is not set for Production in Vercel");
+  }
+  const migrationUrl = MIGRATION_DATABASE_URL || DATABASE_URL;
+  if (!migrationUrl) throw new Error("DATABASE_URL is not set");
+  await withClient(migrationUrl, (client) => runMigrations(client));
+  if (DATABASE_URL && DATABASE_URL !== migrationUrl) await withClient(DATABASE_URL, checkAppAccess);
 }
