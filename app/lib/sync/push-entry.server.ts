@@ -1,0 +1,230 @@
+import { upsertHighlight, softDeleteHighlight } from "~/lib/database/annotation/highlight";
+import { upsertNotebook } from "~/lib/database/annotation/notebook";
+import { upsertPageAnchor } from "~/lib/database/annotation/page-anchor";
+import { parsePageAnchor } from "~/lib/page-anchors/page-anchor-schema";
+import { deletePagePhoto } from "~/lib/storage/page-photo-storage.server";
+import { upsertBookmark, softDeleteBookmark } from "~/lib/database/bookmark/bookmark";
+import {
+  upsertBook,
+  softDeleteBook,
+  findBookByUserAndHash,
+  insertTombstonedBook,
+  getBookByIdForUser,
+  updateBookBlobUrls,
+} from "~/lib/database/book/book";
+import { upsertPosition } from "~/lib/database/book/reading-position";
+import { upsertSession, softDeleteSession } from "~/lib/database/chat/chat-session";
+import { upsertSettings } from "~/lib/database/settings/user-settings";
+import { pickSyncedSettings } from "~/lib/sync/settings";
+import type { ChangeEntry } from "~/lib/sync/types";
+
+export async function processEntry(
+  userId: string,
+  entry: ChangeEntry,
+): Promise<{ accepted: boolean; reason?: string; canonicalId?: string }> {
+  switch (entry.entity) {
+    case "book": {
+      if (entry.operation === "put") {
+        const data = entry.data as {
+          id: string;
+          title?: string | null;
+          author?: string | null;
+          format?: string | null;
+          fileHash?: string | null;
+          remoteCoverUrl?: string | null;
+          remoteFileUrl?: string | null;
+          updatedAt?: number | null;
+          deletedAt?: number | null;
+        };
+
+        if (data.fileHash) {
+          const canonical = await findBookByUserAndHash(userId, data.fileHash);
+          if (canonical && canonical.id !== entry.entityId) {
+            const existing = await getBookByIdForUser(entry.entityId, userId);
+            if (!existing || existing.deletedAt == null) {
+              await insertTombstonedBook(userId, {
+                id: entry.entityId,
+                fileHash: data.fileHash,
+                createdAt: data.updatedAt ? new Date(data.updatedAt) : new Date(entry.timestamp),
+              });
+            }
+            return { accepted: true, canonicalId: canonical.id };
+          }
+        }
+
+        const bookData = {
+          id: entry.entityId,
+          title: data.title,
+          author: data.author,
+          format: data.format,
+          fileHash: data.fileHash,
+          updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(entry.timestamp),
+          deletedAt: data.deletedAt != null ? new Date(data.deletedAt) : null,
+        };
+        await upsertBook(userId, bookData);
+
+        if (data.remoteCoverUrl || data.remoteFileUrl) {
+          await updateBookBlobUrls(entry.entityId, {
+            coverBlobUrl: data.remoteCoverUrl ?? undefined,
+            fileBlobUrl: data.remoteFileUrl ?? undefined,
+          });
+        }
+      } else {
+        await softDeleteBook(userId, entry.entityId);
+      }
+      return { accepted: true };
+    }
+
+    case "position": {
+      if (entry.operation === "put") {
+        const data = entry.data as { bookId: string; cfi: string | null };
+        await upsertPosition(
+          userId,
+          data.bookId ?? entry.entityId,
+          data.cfi ?? null,
+          new Date(entry.timestamp),
+        );
+      }
+      return { accepted: true };
+    }
+
+    case "highlight": {
+      if (entry.operation === "put") {
+        const data = entry.data as {
+          id: string;
+          bookId: string;
+          cfiRange?: string | null;
+          text?: string | null;
+          color?: string | null;
+          pageNumber?: number | null;
+          textOffset?: number | null;
+          textLength?: number | null;
+          textAnchor?: {
+            chapterIndex: number;
+            snippet: string;
+            offset?: number;
+          } | null;
+          note?: string | null;
+          createdAt?: number | null;
+          deletedAt?: number | null;
+        };
+        await upsertHighlight(userId, {
+          id: entry.entityId,
+          bookId: data.bookId,
+          cfiRange: data.cfiRange,
+          text: data.text,
+          color: data.color,
+          pageNumber: data.pageNumber,
+          textOffset: data.textOffset,
+          textLength: data.textLength,
+          textAnchor: data.textAnchor ?? null,
+          note: data.note ?? null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(entry.timestamp),
+          deletedAt: data.deletedAt ? new Date(data.deletedAt) : null,
+        });
+      } else {
+        await softDeleteHighlight(userId, entry.entityId);
+      }
+      return { accepted: true };
+    }
+
+    case "bookmark": {
+      if (entry.operation === "put") {
+        const data = entry.data as {
+          id: string;
+          bookId: string;
+          cfi?: string | null;
+          label?: string | null;
+          pageNumber?: number | null;
+          displayPage?: number | null;
+          createdAt?: number | null;
+          updatedAt?: number | null;
+          deletedAt?: number | null;
+        };
+        await upsertBookmark(userId, {
+          id: entry.entityId,
+          bookId: data.bookId,
+          cfi: data.cfi ?? null,
+          label: data.label ?? null,
+          pageNumber: data.pageNumber ?? null,
+          displayPage: data.displayPage ?? null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(entry.timestamp),
+          updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(entry.timestamp),
+          deletedAt: data.deletedAt ? new Date(data.deletedAt) : null,
+        });
+      } else {
+        await softDeleteBookmark(userId, entry.entityId);
+      }
+      return { accepted: true };
+    }
+
+    case "page_anchor": {
+      const anchor = parsePageAnchor({ ...(entry.data as object), id: entry.entityId });
+      if (!anchor) return { accepted: false, reason: "Invalid page anchor" };
+      const saved = await upsertPageAnchor(userId, anchor);
+      if (saved && anchor.deletedAt !== undefined) await deletePagePhoto(userId, anchor.id);
+      return { accepted: true };
+    }
+
+    case "notebook": {
+      if (entry.operation === "put") {
+        const data = entry.data as {
+          bookId: string;
+          content: unknown;
+          updatedAt?: number | null;
+        };
+        await upsertNotebook(
+          userId,
+          data.bookId ?? entry.entityId,
+          data.content,
+          data.updatedAt ? new Date(data.updatedAt) : new Date(entry.timestamp),
+        );
+      }
+      return { accepted: true };
+    }
+
+    case "chat_session": {
+      if (entry.operation === "put") {
+        const data = entry.data as {
+          id: string;
+          bookId?: string | null;
+          title?: string | null;
+          createdAt?: number | null;
+          updatedAt?: number | null;
+          deletedAt?: number | null;
+        };
+        await upsertSession(userId, {
+          id: entry.entityId,
+          bookId: data.bookId,
+          title: data.title,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(entry.timestamp),
+          updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(entry.timestamp),
+          deletedAt: data.deletedAt ? new Date(data.deletedAt) : null,
+        });
+      } else {
+        await softDeleteSession(userId, entry.entityId);
+      }
+      return { accepted: true };
+    }
+
+    case "chat_message": {
+      return {
+        accepted: false,
+        reason: "chat_message entries are not accepted via /api/sync/push",
+      };
+    }
+
+    case "settings": {
+      if (entry.operation === "put") {
+        const settings = pickSyncedSettings(entry.data);
+        if (settings) await upsertSettings(userId, settings, new Date(entry.timestamp));
+      }
+      return { accepted: true };
+    }
+
+    default: {
+      console.warn(`[sync/push] Skipping unsupported entity type: ${entry.entity}`);
+      return { accepted: false, reason: `Unsupported entity type: ${entry.entity}` };
+    }
+  }
+}
