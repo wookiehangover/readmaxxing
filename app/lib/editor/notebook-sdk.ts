@@ -2,6 +2,7 @@ import { type JSONContent, Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
 import { HighlightReference } from "./tiptap-highlight-node";
+import { PagePhoto } from "./tiptap-page-photo-node";
 import { tiptapJsonToMarkdown } from "./tiptap-to-markdown";
 
 export type BlockType =
@@ -12,6 +13,7 @@ export type BlockType =
   | "blockquote"
   | "codeBlock"
   | "highlightReference"
+  | "pagePhoto"
   | "horizontalRule"
   | "listItem";
 
@@ -249,6 +251,7 @@ export function createNotebookSDK(
       StarterKit.configure({ trailingNode: false }),
       Markdown.configure({ html: false }),
       HeadlessHighlightReference,
+      PagePhoto,
     ],
     content,
   });

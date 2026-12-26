@@ -1,6 +1,7 @@
 import { DEMO_BOOK_ID, DEMO_CHAT_SESSION } from "~/lib/onboarding/demo-content";
 import { clearSyncedChanges, getUnsyncedChanges, markSynced } from "./change-log";
 import { type FileUploadContext, uploadPendingFiles } from "./file-uploads";
+import { uploadPendingPagePhotos } from "./page-photo-uploads";
 import { remapBookId } from "./remap";
 import { pickSyncedSettings } from "./settings";
 import { syncDebugLog } from "./sync-debug";
@@ -135,6 +136,7 @@ export async function pushChangesWithResult(ctx: PushContext): Promise<SyncPushR
     affectedEntities.add("book");
     affectedEntities.add("position");
     affectedEntities.add("highlight");
+    affectedEntities.add("page_anchor");
     affectedEntities.add("notebook");
     affectedEntities.add("chat_session");
   }
@@ -166,6 +168,9 @@ export async function pushChangesWithResult(ctx: PushContext): Promise<SyncPushR
       console.error("[sync] File upload pass failed:", err),
     );
   }
+  uploadPendingPagePhotos(ctx.isStopped).catch((err) =>
+    console.error("[sync] Page photo upload pass failed:", err),
+  );
 
   if (hadFullBatch && !ctx.isStopped()) {
     ctx.scheduleFollowUpPush();

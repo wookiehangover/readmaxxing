@@ -5,6 +5,7 @@ export type SyncEntity =
   | "position"
   | "highlight"
   | "bookmark"
+  | "page_anchor"
   | "notebook"
   | "chat_session"
   | "chat_message"

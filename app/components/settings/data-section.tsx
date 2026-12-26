@@ -31,6 +31,8 @@ const KNOWN_INDEXED_DB_NAMES = [
   "ebook-reader-reading-history",
   "ebook-reader-highlights",
   "ebook-reader-bookmarks",
+  "ebook-reader-page-anchors",
+  "ebook-reader-page-photos",
   "ebook-reader-notebooks",
   "ebook-reader-chat-sessions",
   "ebook-reader-active-session",

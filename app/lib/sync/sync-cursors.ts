@@ -33,6 +33,7 @@ const PULL_ENTITY_TYPES: readonly EntityType[] = [
   "position",
   "highlight",
   "bookmark",
+  "page_anchor",
   "notebook",
   "chat_session",
   "chat_message",

@@ -11,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "~/components/ui/empty";
+import { PagePhotosSection } from "~/components/page-photos/page-photos-section";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Separator } from "~/components/ui/separator";
 import { Table, TableBody, TableCell, TableRow } from "~/components/ui/table";
@@ -143,6 +144,8 @@ export function ReadingDetailsPanel({
             {book.author ? <p className="text-xs text-muted-foreground">{book.author}</p> : null}
           </div>
         </div>
+
+        <PagePhotosSection bookId={book.id} />
 
         <Separator />
 

@@ -12,6 +12,9 @@ import type { AuthSessionState } from "~/lib/themis/auth-session/auth-session-ty
 import { createBookmarksSelectors } from "~/lib/themis/bookmarks/bookmarks-selectors";
 import { bookmarksReducer } from "~/lib/themis/bookmarks/bookmarks-slice";
 import type { BookmarksState } from "~/lib/themis/bookmarks/bookmarks-types";
+import { createPageAnchorsSelectors } from "~/lib/themis/page-anchors/page-anchors-selectors";
+import { pageAnchorsReducer } from "~/lib/themis/page-anchors/page-anchors-slice";
+import type { PageAnchorsState } from "~/lib/themis/page-anchors/page-anchors-types";
 import type { BooksState } from "~/lib/themis/books/books-slice";
 import { createBooksSelectors } from "~/lib/themis/books/books-selectors";
 import { booksReducer } from "~/lib/themis/books/books-slice";
@@ -35,6 +38,7 @@ export type AppStoreCore = ReactStore<
     bookmarks: BookmarksState;
     books: BooksState;
     chatSessions: ChatSessionsState;
+    pageAnchors: PageAnchorsState;
     readingPositions: ReadingPositionsState;
     reviews: ReviewsState;
     readingRail: ReadingRailState;
@@ -46,6 +50,7 @@ export type AppStoreCore = ReactStore<
     bookmarks: typeof bookmarksReducer;
     books: typeof booksReducer;
     chatSessions: typeof chatSessionsReducer;
+    pageAnchors: typeof pageAnchorsReducer;
     readingPositions: typeof readingPositionsReducer;
     reviews: typeof reviewsReducer;
     readingRail: typeof readingRailReducer;
@@ -60,6 +65,7 @@ export function createAppStore() {
     bookmarks: bookmarksReducer,
     books: booksReducer,
     chatSessions: chatSessionsReducer,
+    pageAnchors: pageAnchorsReducer,
     readingPositions: readingPositionsReducer,
     reviews: reviewsReducer,
     readingRail: readingRailReducer,
@@ -73,6 +79,7 @@ export function createAppStore() {
     bookmarksSelectors: createBookmarksSelectors(store),
     booksSelectors: createBooksSelectors(store),
     chatSessionsSelectors: createChatSessionsSelectors(store),
+    pageAnchorsSelectors: createPageAnchorsSelectors(store),
     readingPositionsSelectors: createReadingPositionsSelectors(store),
     reviewsSelectors,
     workspaceRestoreSelectors: createWorkspaceRestoreSelectors(store),
