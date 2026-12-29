@@ -2,6 +2,10 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Tabs } from "@base-ui/react/tabs";
 import { TocList } from "~/components/book-list";
 import { ChatPanel } from "~/components/chat/chat-panel";
+import {
+  getMobilePanelProps,
+  MobileReadingShell,
+} from "~/components/reading-shell/mobile-reading-shell";
 import { ReadingDetailsPanel } from "~/components/reading-shell/reading-details-panel";
 import { READING_RAIL_MENU_ID } from "~/components/reading-shell/reading-rail-menu-portal";
 import { useReadingRail } from "~/components/reading-shell/reading-rail-context";
@@ -58,16 +62,28 @@ export function ReadingRail({
 
   const panels = book ? (
     <>
-      <Tabs.Panel value="Notes" className="min-h-0 flex-1 overflow-hidden outline-none">
+      <Tabs.Panel
+        value="Notes"
+        {...getMobilePanelProps(mobile, "Notes")}
+        className="min-h-0 flex-1 overflow-hidden outline-none"
+      >
         <WorkspaceNotebookPanel bookId={book.id} bookTitle={book.title} chromeless />
       </Tabs.Panel>
       {!reviewLocked && (
-        <Tabs.Panel value="Discuss" className="min-h-0 flex-1 overflow-hidden outline-none">
+        <Tabs.Panel
+          value="Discuss"
+          {...getMobilePanelProps(mobile, "Discuss")}
+          className="min-h-0 flex-1 overflow-hidden pb-(--mobile-nav-clearance) outline-none"
+        >
           <ChatPanel bookId={book.id} bookTitle={book.title} isVisible={activeTab === "Discuss"} />
         </Tabs.Panel>
       )}
       {!reviewLocked && (
-        <Tabs.Panel value="Outline" className="min-h-0 flex-1 overflow-hidden outline-none">
+        <Tabs.Panel
+          value="Outline"
+          {...getMobilePanelProps(mobile, "Outline")}
+          className="min-h-0 flex-1 overflow-hidden outline-none"
+        >
           <WorkspaceOutlinePanel bookId={book.id} bookTitle={book.title} chromeless />
         </Tabs.Panel>
       )}
@@ -75,7 +91,11 @@ export function ReadingRail({
         <ReadingDetailsPanel book={book} mobile={mobile} />
       </Tabs.Panel>
       {reviewAvailable && (
-        <Tabs.Panel value="Review" className="min-h-0 flex-1 overflow-hidden outline-none">
+        <Tabs.Panel
+          value="Review"
+          {...getMobilePanelProps(mobile, "Review")}
+          className="min-h-0 flex-1 overflow-hidden pb-(--mobile-nav-clearance) outline-none"
+        >
           <ReviewPanel bookId={book.id} />
         </Tabs.Panel>
       )}
@@ -84,45 +104,15 @@ export function ReadingRail({
 
   if (mobile) {
     return (
-      <Tabs.Root
-        className="flex h-full min-h-0 flex-col bg-background"
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as ReadingRailTab)}
-        data-testid="mobile-reading-tabs"
+      <MobileReadingShell
+        title={[book?.title, chapterLabel].filter(Boolean).join(" · ")}
+        activeTab={activeTab}
+        tabs={visibleMobileTabs}
+        onTabChange={setActiveTab}
+        bookSurface={bookSurface}
       >
-        <Tabs.Panel
-          value="Read"
-          keepMounted
-          aria-label="Book surface"
-          className="min-h-0 flex-1 overflow-hidden outline-none"
-        >
-          {bookSurface}
-        </Tabs.Panel>
         {panels}
-        <div className="flex shrink-0 items-start gap-3 bg-background px-6 pt-3 pb-3">
-          <Tabs.List
-            aria-label="Reading sections"
-            className="relative flex min-w-0 flex-1 items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {visibleMobileTabs.map((tab) => (
-              <Tabs.Tab
-                key={tab}
-                value={tab}
-                className={cn(
-                  "relative h-7 shrink-0 bg-transparent p-0 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                  {
-                    "text-foreground": activeTab === tab,
-                  },
-                )}
-              >
-                {tab}
-              </Tabs.Tab>
-            ))}
-            <Tabs.Indicator className="absolute bottom-0 left-[var(--active-tab-left)] h-px w-3 bg-foreground transition-[left] duration-200 ease-out motion-reduce:transition-none" />
-          </Tabs.List>
-          <div id={READING_RAIL_MENU_ID} className="flex min-h-7 shrink-0 items-center" />
-        </div>
-      </Tabs.Root>
+      </MobileReadingShell>
     );
   }
 

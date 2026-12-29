@@ -127,7 +127,7 @@ export function LibraryTable({
   }, []);
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto pb-(--mobile-nav-clearance)">
       <Table className="table-fixed md:table-auto">
         <TableHeader className="sticky top-0 bg-background">
           <TableRow>

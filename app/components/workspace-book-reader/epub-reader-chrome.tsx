@@ -99,7 +99,7 @@ export function EpubReaderSurface({
       <div
         ref={containerRef}
         className={cn("h-full overflow-hidden", {
-          "pt-6 pb-2 md:pt-10 md:pb-4": readerLayout,
+          "pt-2 pb-2 md:pt-10 md:pb-4": readerLayout,
           "px-10 md:px-16": isScrollMode || (readerLayout === "spread" && !isMobile),
           "mx-auto": readerLayout === "spread",
           "max-w-[72ch]": readerLayout === "spread" && !supportsSpread,

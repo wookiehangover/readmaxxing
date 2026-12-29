@@ -1,6 +1,8 @@
 import { useCallback } from "react";
 import { Check, Trash2 } from "lucide-react";
-import { DropdownMenuGroup, DropdownMenuItem } from "~/components/ui/dropdown-menu";
+import { GlassMenuItem } from "@glass-hq/liquid-glass/react";
+import { ActionMenuGroup, ActionMenuItem, useIsGlassMenu } from "~/components/ui/action-menu";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import { deleteChatSessionRequested } from "~/lib/themis/chat-sessions/chat-sessions-slice";
 import { useAppStore } from "~/lib/themis/provider";
 
@@ -31,6 +33,7 @@ export function ChatRecentSessionsMenu({
   onNewSession,
 }: ChatRecentSessionsMenuProps) {
   const store = useAppStore();
+  const glass = useIsGlassMenu();
   const sessions = store.chatSessionsSelectors.selectRecentSessionsByBook.useValue(bookId);
 
   const handleDelete = useCallback(
@@ -51,34 +54,61 @@ export function ChatRecentSessionsMenu({
   );
 
   return (
-    <DropdownMenuGroup>
+    <ActionMenuGroup>
       {sessions.length === 0 ? (
-        <DropdownMenuItem disabled>No recent chats</DropdownMenuItem>
+        <ActionMenuItem disabled>No recent chats</ActionMenuItem>
       ) : (
-        sessions.map((session) => (
-          <DropdownMenuItem
-            key={session.id}
-            onClick={() => {
-              if (session.id !== activeSessionId) onSwitchSession(session.id);
-            }}
-          >
-            <span className="min-w-0 flex-1 truncate">{session.title || "Untitled"}</span>
-            <span className="text-xs text-muted-foreground">
-              {formatRelativeTime(session.updatedAt)}
-            </span>
-            {session.id === activeSessionId ? <Check className="ml-auto" /> : null}
-            <button
-              type="button"
-              className="ml-auto rounded p-0.5 text-muted-foreground hover:text-destructive"
-              onClick={(event) => handleDelete(event, session.id)}
-              title="Delete session"
+        sessions.map((session) =>
+          glass ? (
+            <div key={session.id} className="flex items-center">
+              <GlassMenuItem
+                className="min-w-0 flex-1"
+                checked={session.id === activeSessionId}
+                detail={formatRelativeTime(session.updatedAt)}
+                onSelect={() => {
+                  if (session.id !== activeSessionId) onSwitchSession(session.id);
+                }}
+              >
+                <span className="block truncate">{session.title || "Untitled"}</span>
+              </GlassMenuItem>
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                data-lg-row=""
+                className="size-10 min-h-0 shrink-0 justify-center p-0"
+                onClick={(event) => handleDelete(event, session.id)}
+                title="Delete session"
+              >
+                <Trash2 className="size-4" />
+                <span className="sr-only">Delete {session.title || "Untitled"}</span>
+              </button>
+            </div>
+          ) : (
+            <DropdownMenuItem
+              key={session.id}
+              onClick={() => {
+                if (session.id !== activeSessionId) onSwitchSession(session.id);
+              }}
             >
-              <Trash2 />
-              <span className="sr-only">Delete {session.title || "Untitled"}</span>
-            </button>
-          </DropdownMenuItem>
-        ))
+              <span className="min-w-0 flex-1 truncate">{session.title || "Untitled"}</span>
+              <span className="text-xs text-muted-foreground">
+                {formatRelativeTime(session.updatedAt)}
+              </span>
+              {session.id === activeSessionId ? <Check className="ml-auto" /> : null}
+              <button
+                type="button"
+                className="ml-auto rounded p-0.5 text-muted-foreground hover:text-destructive"
+                onClick={(event) => handleDelete(event, session.id)}
+                title="Delete session"
+              >
+                <Trash2 />
+                <span className="sr-only">Delete {session.title || "Untitled"}</span>
+              </button>
+            </DropdownMenuItem>
+          ),
+        )
       )}
-    </DropdownMenuGroup>
+    </ActionMenuGroup>
   );
 }
