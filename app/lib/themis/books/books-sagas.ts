@@ -11,9 +11,11 @@ import {
 } from "~/lib/onboarding/demo-seed";
 import { persistAdoptedDemoContent } from "~/lib/onboarding/adopt-demo";
 import { DEMO_BOOK_ID, DEMO_BOOK_METADATA, DEMO_EPUB_PATH } from "~/lib/onboarding/demo-content";
+import { hasPhoto } from "~/lib/page-anchors/page-anchor-types";
 import { parsePdf } from "~/lib/pdf/pdf-service";
 import { AnnotationService } from "~/lib/stores/annotations-store";
 import { BookService, type BookFormat, type BookMeta } from "~/lib/stores/book-store";
+import { PageAnchorService } from "~/lib/stores/page-anchor-store";
 import { evictCachedCover } from "~/lib/sw-cache";
 import {
   adoptDemoBookRequested,
@@ -194,6 +196,8 @@ async function persistDemoBook() {
 export async function deletePersistedBook(bookId: string) {
   const highlights = await AnnotationService.getHighlightsByBook(bookId);
   await Promise.all(highlights.map((highlight) => AnnotationService.deleteHighlight(highlight.id)));
+  const photos = (await PageAnchorService.getByBook(bookId)).filter(hasPhoto);
+  await Promise.all(photos.map((photo) => PageAnchorService.delete(photo.id)));
   await BookService.deleteBook(bookId);
 }
 

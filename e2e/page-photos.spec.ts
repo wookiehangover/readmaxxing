@@ -26,6 +26,24 @@ async function openPrintedPages(page: Page) {
   await expect(page.getByRole("dialog", { name: "Printed pages" })).toBeVisible();
 }
 
+function storedPhotoCount(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolveCount, reject) => {
+        const open = indexedDB.open("ebook-reader-page-photos");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const count = open.result.transaction("photos").objectStore("photos").count();
+          count.onerror = () => reject(count.error);
+          count.onsuccess = () => {
+            open.result.close();
+            resolveCount(count.result);
+          };
+        };
+      }),
+  );
+}
+
 function capture(page: Page, name: string) {
   return page.screenshot({
     path: `.intent/artifacts/page-photos/${name}.png`,
@@ -247,4 +265,41 @@ test("photos added away from Notes keep earlier notes and every photo", async ({
   await expect(editor.getByRole("button", { name: /Open photo/ })).toHaveCount(2);
   await expect(editor.getByText("he judges all of them")).toBeVisible();
   await expect(editor.getByRole("button", { name: /Open photo/ }).first()).toBeInViewport();
+});
+
+test("deleting a book deletes its photos here and in sync", async ({ page }) => {
+  await installReviewFixture(page);
+  const deletedPhotos = new Set<string>();
+  page.on("request", (request) => {
+    if (!request.url().endsWith("/api/sync/push")) return;
+    for (const change of request.postDataJSON().changes) {
+      if (change.entity === "page_anchor" && change.data.deletedAt) {
+        deletedPhotos.add(change.entityId);
+      }
+    }
+  });
+  await page.route("**/api/page-photos/*", (route) => route.fulfill({ json: { ok: true } }));
+  const responses = [bookPageReading, notesReading];
+  await page.route("**/api/page-photos/read", (route) =>
+    route.fulfill({ json: responses.shift() }),
+  );
+  const [bookPage, notes] = [await photographBookPage(page), await photographNotes(page)];
+  await openGatsby(page);
+  await page.getByTestId("page-photo-input").setInputFiles([
+    { name: "page.jpg", mimeType: "image/jpeg", buffer: bookPage },
+    { name: "notes.jpg", mimeType: "image/jpeg", buffer: notes },
+  ]);
+  const dialog = page.getByRole("dialog", { name: "Add to notebook" });
+  await dialog.getByRole("button", { name: "Add to notebook", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await storedPhotoCount(page)).toBe(2);
+
+  await page.goto("/library");
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await page.getByRole("button", { name: "Table view", exact: true }).click();
+  await page.getByRole("button", { name: "Book actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+
+  await expect.poll(() => storedPhotoCount(page)).toBe(0);
+  await expect.poll(() => deletedPhotos.size).toBe(2);
 });
