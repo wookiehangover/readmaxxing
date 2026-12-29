@@ -344,3 +344,35 @@ body {
     transparent
   );
 }
+
+[data-lg-menu-list]:is([data-more="above"], [data-more="below"], [data-more="both"]) {
+  --fade-above: 0px;
+  --fade-below: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--fade-above),
+    black calc(100% - var(--fade-below)),
+    transparent
+  );
+}
+
+[data-lg-menu-list]:is([data-more="above"], [data-more="both"]) {
+  --fade-above: 3rem;
+}
+
+[data-lg-menu-list]:is([data-more="below"], [data-more="both"]) {
+  --fade-below: 3rem;
+}
+
+[data-lg-menu-list]:is([data-more="above"], [data-more="below"], [data-more="both"]) > * {
+  &[data-lg-row]:active,
+  & [data-lg-row]:active {
+    background: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.15));
+  }
+
+  &[data-lg-row][aria-disabled="true"],
+  & [data-lg-row][aria-disabled="true"] {
+    pointer-events: none;
+  }
+}

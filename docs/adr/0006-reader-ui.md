@@ -503,3 +503,13 @@
 **Consequences.** Buttons nested in a glass menu row never receive clicks, so secondary controls such as steppers must be sibling rows (`data-lg-row`). New mobile scrollers must add the clearance padding.
 
 **Code.** `app/lib/liquid-glass.ts`, `app/components/ui/action-menu.tsx`, `app/components/mobile-nav/glass-tab-bar.tsx`
+
+## Long glass menus scroll natively
+
+**Context.** After a 150ms rest or 10px of movement, `@glass-hq/liquid-glass` treats a drag as sliding to choose a row and cancels `touchmove`, which blocks scrolling in menus that overflow. Holding a submenu row for about 650ms also opens it. The library hides the scrollbar.
+
+**Decision.** `attachGlassMenuScroll` stops touch `pointerdown` from reaching the library while the front menu overflows, so the browser handles both panning and tapping. Edges with more content fade out.
+
+**Consequences.** Sliding to choose a row and holding to open a submenu work only in menus that fit. Overflowing menus need their own pressed style, and disabled rows ignore pointer events there because the library no longer filters them.
+
+**Code.** `app/lib/glass-menu-scroll.ts`, `app/components/ui/action-menu.tsx`
