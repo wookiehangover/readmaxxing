@@ -51,6 +51,17 @@ export async function upsertPageAnchor(userId: string, anchor: PageAnchor): Prom
   return result.rows.length > 0;
 }
 
+export async function isLivePageAnchor(userId: string, anchorId: string): Promise<boolean> {
+  const result = await getPool().query(sql`
+    SELECT 1
+    FROM readmax.page_anchor
+    WHERE id = ${anchorId}
+      AND user_id = ${userId}
+      AND deleted_at IS NULL
+  `);
+  return result.rows.length > 0;
+}
+
 export async function getPageAnchorsByUserSince(
   userId: string,
   cursorTimestamp: string,

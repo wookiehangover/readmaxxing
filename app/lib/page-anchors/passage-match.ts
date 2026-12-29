@@ -38,6 +38,7 @@ const MIN_PAGE_SCORE = 0.25;
 const MIN_PAGE_VOTES = 4;
 const MAX_PASSAGE_COST = 0.34;
 const MIN_UNLOCATED_PASSAGE_WORDS = 5;
+const MAX_CANDIDATE_WINDOWS = 12;
 
 function wordsOf(text: string): Omit<Word, "section">[] {
   return Array.from(text.matchAll(/[\p{L}\p{N}]+(?:[’'][\p{L}\p{N}]+)*/gu), (match) => ({
@@ -156,12 +157,18 @@ function alignPassage(
   let costs = Array.from({ length: passage.length + 1 }, (_, row) => row);
   let starts = Array.from({ length: passage.length + 1 }, () => window.from);
   const alignments: Alignment[] = [];
+  const substitutions = new Map<string, readonly number[]>();
   for (let index = window.from; index < window.to; index += 1) {
     const word = book.words[index]!.value;
+    let substitution = substitutions.get(word);
+    if (!substitution) {
+      substitution = passage.map(({ value }) => substitutionCost(value, word));
+      substitutions.set(word, substitution);
+    }
     const nextCosts = [0];
     const nextStarts = [index + 1];
     for (let row = 1; row <= passage.length; row += 1) {
-      const replace = costs[row - 1]! + substitutionCost(passage[row - 1]!.value, word);
+      const replace = costs[row - 1]! + substitution[row - 1]!;
       const skipBook = costs[row]! + 1;
       const skipPassage = nextCosts[row - 1]! + 1;
       const cost = Math.min(replace, skipBook, skipPassage);
@@ -184,6 +191,33 @@ function alignPassage(
     }
   }
   return alignments;
+}
+
+function likelyWindows(
+  book: BookWords,
+  before: readonly { readonly value: string }[],
+  passage: readonly { readonly value: string }[],
+): WordWindow[] {
+  const query = [...before, ...passage];
+  const votes = new Map<number, number>();
+  for (let index = 0; index + SHINGLE_WORDS <= query.length; index += 1) {
+    const buckets = new Set<number>();
+    for (const found of book.shingles.get(shingle(query, index)) ?? []) {
+      const bucket = Math.floor((found - index) / DRIFT_WORDS);
+      buckets.add(bucket).add(bucket + 1);
+    }
+    for (const bucket of buckets) votes.set(bucket, (votes.get(bucket) ?? 0) + 1);
+  }
+  return [...votes]
+    .sort((left, right) => right[1] - left[1] || left[0] - right[0])
+    .slice(0, MAX_CANDIDATE_WINDOWS)
+    .map(([bucket]) => {
+      const start = bucket * DRIFT_WORDS + before.length;
+      return {
+        from: Math.max(0, start - 2 * DRIFT_WORDS),
+        to: Math.min(book.words.length, start + passage.length + 2 * DRIFT_WORDS),
+      };
+    });
 }
 
 function precedingAgreement(book: BookWords, from: number, before: readonly string[]): number {
@@ -210,14 +244,13 @@ export function matchPassage(
   const passage = wordsOf(quote);
   if (passage.length === 0) return null;
   if (!options.page && passage.length < MIN_UNLOCATED_PASSAGE_WORDS) return null;
-  const window = options.page?.window ?? { from: 0, to: book.words.length };
 
-  const before = wordsOf(options.before ?? "")
-    .slice(-6)
-    .map((word) => word.value);
+  const beforeWords = wordsOf(options.before ?? "").slice(-6);
+  const before = beforeWords.map((word) => word.value);
+  const windows = options.page ? [options.page.window] : likelyWindows(book, beforeWords, passage);
   let best: Alignment | null = null;
   let bestScore = Infinity;
-  for (const alignment of alignPassage(book, passage, window)) {
+  for (const alignment of windows.flatMap((window) => alignPassage(book, passage, window))) {
     if (alignment.cost > MAX_PASSAGE_COST) continue;
     const agreement =
       before.length > 0 ? precedingAgreement(book, alignment.from, before) / before.length : 0;

@@ -24,9 +24,17 @@ export function isPagePhotoId(value: string | undefined): value is string {
 export async function readPagePhotoBody(request: Request): Promise<Uint8Array | null> {
   if (request.headers.get("Content-Type") !== PAGE_PHOTO_TYPE) return null;
   if (Number(request.headers.get("Content-Length")) > MAX_PAGE_PHOTO_BYTES) return null;
-  const data = new Uint8Array(await request.arrayBuffer());
+  if (!request.body) return null;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body) {
+    size += chunk.byteLength;
+    if (size > MAX_PAGE_PHOTO_BYTES) return null;
+    chunks.push(chunk);
+  }
+  const data = new Uint8Array(Buffer.concat(chunks));
   const isJpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
-  return isJpeg && data.byteLength <= MAX_PAGE_PHOTO_BYTES ? data : null;
+  return isJpeg ? data : null;
 }
 
 export async function savePagePhoto(

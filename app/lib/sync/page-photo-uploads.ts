@@ -11,7 +11,8 @@ async function uploadPending(isStopped: () => boolean): Promise<void> {
       body: blob,
     });
     if (response.ok) await PageAnchorService.markPhotoUploaded(id);
-    else throw new Error(`Page photo upload failed with status ${response.status}`);
+    else if (response.status !== 409)
+      throw new Error(`Page photo upload failed with status ${response.status}`);
   }
 }
 

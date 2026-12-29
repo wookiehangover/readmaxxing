@@ -7,7 +7,7 @@ import type { PageAnchor } from "~/lib/page-anchors/page-anchor-types";
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock("../../pool", () => ({ getPool: () => ({ query }) }));
-import { getPageAnchorsByUserSince, upsertPageAnchor } from "../page-anchor";
+import { getPageAnchorsByUserSince, isLivePageAnchor, upsertPageAnchor } from "../page-anchor";
 
 let db: PGlite;
 const reader = "00000000-0000-4000-8000-000000000001";
@@ -74,4 +74,14 @@ it("clears a printed page number without losing the photo place", async () => {
     kind: "matched_photo",
     target: "epubcfi(/6/4!/4/2)",
   });
+});
+
+it("accepts photos only for the owner's pages that are not deleted", async () => {
+  const live = anchor(8);
+  const deleted = anchor(9, { deletedAt: 4_000, updatedAt: 4_000 });
+  await upsertPageAnchor(reader, live);
+  await upsertPageAnchor(reader, deleted);
+  expect(await isLivePageAnchor(reader, live.id)).toBe(true);
+  expect(await isLivePageAnchor(stranger, live.id)).toBe(false);
+  expect(await isLivePageAnchor(reader, deleted.id)).toBe(false);
 });

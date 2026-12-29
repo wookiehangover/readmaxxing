@@ -1,5 +1,7 @@
 import { requireAuth } from "~/lib/database/auth-middleware";
+import { isLivePageAnchor } from "~/lib/database/annotation/page-anchor";
 import {
+  deletePagePhoto,
   isPagePhotoId,
   loadPagePhoto,
   PAGE_PHOTO_TYPE,
@@ -28,6 +30,12 @@ export async function action({ request, params }: PagePhotoArgs) {
   if (!isPagePhotoId(params.id)) return Response.json({ error: "Not found" }, { status: 404 });
   const photo = await readPagePhotoBody(request);
   if (!photo) return Response.json({ error: "Send a JPEG smaller than 4 MB" }, { status: 400 });
+  const noRecord = () => Response.json({ error: "This photo has no page record" }, { status: 409 });
+  if (!(await isLivePageAnchor(userId, params.id))) return noRecord();
   await savePagePhoto(userId, params.id, photo);
+  if (!(await isLivePageAnchor(userId, params.id))) {
+    await deletePagePhoto(userId, params.id);
+    return noRecord();
+  }
   return Response.json({ ok: true });
 }
