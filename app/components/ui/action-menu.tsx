@@ -26,8 +26,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import { attachGlassMenuScroll } from "~/lib/glass-menu-scroll";
 import { supportsLiquidGlass } from "~/lib/liquid-glass";
 import { cn } from "~/lib/utils";
+
+const GLASS_POPUP_CLASS_NAME = "max-h-[min(36rem,calc(100dvh-4rem))]";
 
 const GlassContext = createContext(false);
 const RadioContext = createContext<{ value: string; onValueChange: (value: string) => void }>({
@@ -79,7 +82,11 @@ interface ContentProps {
 export function ActionMenuContent({ className, children }: ContentProps) {
   if (useIsGlassMenu()) {
     return (
-      <GlassMenuPopup align="end" className="[--lg-menu-font:15px] [--lg-menu-width:16rem]">
+      <GlassMenuPopup
+        ref={attachGlassMenuScroll}
+        align="end"
+        className={cn(GLASS_POPUP_CLASS_NAME, "[--lg-menu-font:15px] [--lg-menu-width:16rem]")}
+      >
         {children}
       </GlassMenuPopup>
     );
@@ -210,7 +217,13 @@ export function ActionMenuSubTrigger({
 }
 
 export function ActionMenuSubContent({ className, children }: ContentProps) {
-  if (useIsGlassMenu()) return <GlassMenuSubmenuPopup>{children}</GlassMenuSubmenuPopup>;
+  if (useIsGlassMenu()) {
+    return (
+      <GlassMenuSubmenuPopup ref={attachGlassMenuScroll} className={GLASS_POPUP_CLASS_NAME}>
+        {children}
+      </GlassMenuSubmenuPopup>
+    );
+  }
   return (
     <DropdownMenuSubContent className={cn("text-xs", className)}>{children}</DropdownMenuSubContent>
   );
