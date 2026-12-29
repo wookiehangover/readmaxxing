@@ -210,16 +210,18 @@ export function WorkspaceNotebook({
       <ScrollArea className="min-h-0 flex-1" hideScrollbar={chromeless}>
         <div className={cn("h-full", { "pr-6 pl-6 md:pl-0": chromeless })}>
           {loaded && (
-            <TiptapEditor
-              ref={editorRef}
-              content={content}
-              compact={chromeless}
-              placeholder={chromeless ? NOTES_EMPTY_PLACEHOLDER : undefined}
-              onUpdate={handleUpdate}
-              onNavigateToHighlight={handleNavigateToCfi}
-              onDeleteHighlight={onDeleteHighlight}
-              onReady={() => setEditorReady(true)}
-            />
+            <div className="pb-(--mobile-nav-clearance)">
+              <TiptapEditor
+                ref={editorRef}
+                content={content}
+                compact={chromeless}
+                placeholder={chromeless ? NOTES_EMPTY_PLACEHOLDER : undefined}
+                onUpdate={handleUpdate}
+                onNavigateToHighlight={handleNavigateToCfi}
+                onDeleteHighlight={onDeleteHighlight}
+                onReady={() => setEditorReady(true)}
+              />
+            </div>
           )}
         </div>
       </ScrollArea>

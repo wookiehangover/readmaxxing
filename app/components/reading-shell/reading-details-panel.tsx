@@ -122,7 +122,7 @@ export function ReadingDetailsPanel({
     <ScrollArea className="h-full min-h-0 flex-1" hideScrollbar>
       <div
         className={cn("flex min-w-0 flex-col gap-6 pb-6 pr-6", {
-          "px-6 pt-5": mobile,
+          "px-6 pt-2 pb-[calc(1.5rem+var(--mobile-nav-clearance,0px))]": mobile,
         })}
       >
         <div className="flex gap-3">

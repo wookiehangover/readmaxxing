@@ -9,7 +9,6 @@ import {
   Info,
   LayoutGrid,
   Library,
-  MoreHorizontal,
   Plus,
   SettingsIcon,
   Share2,
@@ -28,19 +27,20 @@ import { PrintedPagesDialog } from "~/components/page-photos/printed-pages-dialo
 import { ShareDialog } from "~/components/share-dialog";
 import { TocList } from "~/components/book-list";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu";
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuGroup,
+  ActionMenuItem,
+  ActionMenuLabel,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
+  ActionMenuSeparator,
+  ActionMenuSub,
+  ActionMenuSubContent,
+  ActionMenuSubTrigger,
+  ActionMenuTrigger,
+  GlassMenuTree,
+} from "~/components/ui/action-menu";
 import { useAuth } from "~/lib/context/auth-context";
 import type { TocEntry } from "~/lib/context/reader-context";
 import { useOptionalWorkspace } from "~/lib/context/workspace-context";
@@ -53,7 +53,6 @@ import { ChatRecentSessionsMenu } from "~/components/chat/chat-session-menu";
 import { ReaderFormattingStepper } from "~/components/reader-formatting-stepper";
 import { usePageTurnExperiment } from "~/components/page-turn-experiment";
 import { useReadingRail } from "~/components/reading-shell/reading-rail-context";
-import { Button } from "./ui/button";
 
 interface ReaderFormattingMenuProps {
   settings: Settings;
@@ -134,83 +133,83 @@ function ReaderFormattingMenuItems({
   const pageTurn = usePageTurnExperiment();
   return (
     <>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Layout</DropdownMenuLabel>
+      <ActionMenuGroup>
+        <ActionMenuLabel>Layout</ActionMenuLabel>
         {isPdf ? (
-          <DropdownMenuRadioGroup
+          <ActionMenuRadioGroup
             value={settings.pdfLayout}
             onValueChange={(value) => onUpdateSettings({ pdfLayout: value as PdfLayout })}
           >
             {pdfLayoutOptions.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
+              <ActionMenuRadioItem key={option.value} value={option.value}>
                 {option.label}
-              </DropdownMenuRadioItem>
+              </ActionMenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
+          </ActionMenuRadioGroup>
         ) : (
-          <DropdownMenuRadioGroup
+          <ActionMenuRadioGroup
             value={settings.readerLayout}
             onValueChange={(value) => onUpdateSettings({ readerLayout: value as ReaderLayout })}
           >
             {layoutOptions.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
+              <ActionMenuRadioItem key={option.value} value={option.value}>
                 {option.label}
-              </DropdownMenuRadioItem>
+              </ActionMenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
+          </ActionMenuRadioGroup>
         )}
-      </DropdownMenuGroup>
+      </ActionMenuGroup>
 
-      {!isPdf && <DropdownMenuSeparator />}
+      {!isPdf && <ActionMenuSeparator />}
 
       {!isPdf && pageTurn && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger disabled={settings.readerLayout === "scroll"}>
+        <ActionMenuSub>
+          <ActionMenuSubTrigger disabled={settings.readerLayout === "scroll"}>
             Page turn: {pageTurn.animation === "hand" ? "Hand" : "Slide"}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup
+          </ActionMenuSubTrigger>
+          <ActionMenuSubContent>
+            <ActionMenuRadioGroup
               value={pageTurn.animation}
               onValueChange={(value) => pageTurn.setAnimation(value as "slide" | "hand")}
             >
-              <DropdownMenuRadioItem value="slide">Slide</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="hand">Hand (experimental)</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+              <ActionMenuRadioItem value="slide">Slide</ActionMenuRadioItem>
+              <ActionMenuRadioItem value="hand">Hand (experimental)</ActionMenuRadioItem>
+            </ActionMenuRadioGroup>
+          </ActionMenuSubContent>
+        </ActionMenuSub>
       )}
 
       {!isPdf && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Font: {settings.fontFamily}</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+        <ActionMenuSub>
+          <ActionMenuSubTrigger>Font: {settings.fontFamily}</ActionMenuSubTrigger>
+          <ActionMenuSubContent>
             {fontSections.map((section, index) => (
               <Fragment key={section.label}>
-                {index > 0 && <DropdownMenuSeparator />}
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>{section.label}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
+                {index > 0 && <ActionMenuSeparator />}
+                <ActionMenuGroup>
+                  <ActionMenuLabel>{section.label}</ActionMenuLabel>
+                  <ActionMenuRadioGroup
                     value={settings.fontFamily}
-                    onValueChange={(value) => onUpdateSettings({ fontFamily: value as string })}
+                    onValueChange={(value) => onUpdateSettings({ fontFamily: value })}
                   >
                     {section.options.map((option) => (
-                      <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      <ActionMenuRadioItem key={option.value} value={option.value}>
                         {option.label}
-                      </DropdownMenuRadioItem>
+                      </ActionMenuRadioItem>
                     ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
+                  </ActionMenuRadioGroup>
+                </ActionMenuGroup>
               </Fragment>
             ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+          </ActionMenuSubContent>
+        </ActionMenuSub>
       )}
 
-      {!isPdf && <DropdownMenuSeparator />}
+      {!isPdf && <ActionMenuSeparator />}
 
       {!isPdf && (
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Size &amp; Spacing</DropdownMenuLabel>
+        <ActionMenuGroup>
+          <ActionMenuLabel>Size &amp; Spacing</ActionMenuLabel>
           <ReaderFormattingStepper
             label="Size"
             action="font size"
@@ -248,18 +247,18 @@ function ReaderFormattingMenuItems({
               })
             }
           />
-        </DropdownMenuGroup>
+        </ActionMenuGroup>
       )}
 
       {!isPdf && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
+        <ActionMenuSub>
+          <ActionMenuSubTrigger>
             Align:{" "}
             {textAlignOptions.find((opt) => opt.actualValue === settings.textAlign)?.label ||
               "Default"}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup
+          </ActionMenuSubTrigger>
+          <ActionMenuSubContent>
+            <ActionMenuRadioGroup
               value={settings.textAlign ?? "default"}
               onValueChange={(value) =>
                 onUpdateSettings({
@@ -268,31 +267,15 @@ function ReaderFormattingMenuItems({
               }
             >
               {textAlignOptions.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value}>
+                <ActionMenuRadioItem key={option.value} value={option.value}>
                   {option.label}
-                </DropdownMenuRadioItem>
+                </ActionMenuRadioItem>
               ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+            </ActionMenuRadioGroup>
+          </ActionMenuSubContent>
+        </ActionMenuSub>
       )}
     </>
-  );
-}
-
-export function ReaderFormattingMenu(props: ReaderFormattingMenuProps) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" title="Reader formatting" />}
-      >
-        <Type className="size-4" />
-        <span className="sr-only">Reader formatting</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52 text-xs">
-        <ReaderFormattingMenuItems {...props} />
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
@@ -311,61 +294,61 @@ function ReaderActionItems({
   const BookmarkIcon = isBookmarked ? BookmarkCheck : Bookmark;
 
   return (
-    <DropdownMenuGroup>
+    <ActionMenuGroup>
       {onOpenSpeedread && (
-        <DropdownMenuItem onClick={onOpenSpeedread}>
-          <FastForward className="size-4" />
+        <ActionMenuItem icon={<FastForward className="size-4" />} onClick={onOpenSpeedread}>
           Speedread
-        </DropdownMenuItem>
+        </ActionMenuItem>
       )}
       {onCopyPageAsMarkdown && (
-        <DropdownMenuItem onClick={onCopyPageAsMarkdown}>
-          <ClipboardCopyIcon className="size-4" />
+        <ActionMenuItem
+          icon={<ClipboardCopyIcon className="size-4" />}
+          onClick={onCopyPageAsMarkdown}
+        >
           Copy chapter
-        </DropdownMenuItem>
+        </ActionMenuItem>
       )}
       {isAuthenticated && book && (
-        <DropdownMenuItem onClick={onShare}>
-          <Share2 className="size-4" />
+        <ActionMenuItem icon={<Share2 className="size-4" />} onClick={onShare}>
           Share
-        </DropdownMenuItem>
+        </ActionMenuItem>
       )}
       {isAuthenticated && book && onSyncToFurthestPage ? (
-        <DropdownMenuItem
+        <ActionMenuItem
+          icon={<RefreshCw className="size-4" />}
           onClick={() => {
             void Promise.resolve(onSyncToFurthestPage()).catch(console.error);
           }}
         >
-          <RefreshCw className="size-4" />
           Sync to furthest page
-        </DropdownMenuItem>
+        </ActionMenuItem>
       ) : null}
       {onDownload ? (
-        <DropdownMenuItem
+        <ActionMenuItem
+          icon={<Download className="size-4" />}
           onClick={() => {
             void Promise.resolve(onDownload()).catch(console.error);
           }}
         >
-          <Download className="size-4" />
           Download
-        </DropdownMenuItem>
+        </ActionMenuItem>
       ) : null}
       {onBookmarkPage ? (
-        <DropdownMenuItem
+        <ActionMenuItem
+          icon={<BookmarkIcon className="size-4" />}
           disabled={!bookmarksLoaded}
           onClick={() => {
             void Promise.resolve(onBookmarkPage()).catch(console.error);
           }}
         >
-          <BookmarkIcon className="size-4" />
           {!bookmarksLoaded
             ? "Loading bookmarks…"
             : isBookmarked
               ? "Remove bookmark"
               : "Bookmark page"}
-        </DropdownMenuItem>
+        </ActionMenuItem>
       ) : null}
-    </DropdownMenuGroup>
+    </ActionMenuGroup>
   );
 }
 
@@ -382,27 +365,6 @@ function useReaderActionState(book?: BookMeta) {
   }
 
   return { isAuthenticated, shareOpen, setShareOpen, handleShare };
-}
-
-export function ReaderActionsMenu(props: ReaderActionsMenuProps) {
-  const { isAuthenticated, shareOpen, setShareOpen, handleShare } = useReaderActionState(
-    props.book,
-  );
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" title="Reader actions" />}>
-          <MoreHorizontal className="size-4" />
-          <span className="sr-only">Reader actions</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52 text-xs">
-          <ReaderActionItems {...props} isAuthenticated={isAuthenticated} onShare={handleShare} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <ShareDialog book={props.book ?? null} open={shareOpen} onOpenChange={setShareOpen} />
-    </>
-  );
 }
 
 export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
@@ -436,146 +398,151 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" title="Reader menu" />}>
-          <MoreHorizontal className="size-4" />
-          <span className="sr-only">Reader menu</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52 text-xs">
-          <DropdownMenuGroup>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                <Type className="size-4" />
+      <ActionMenu glass={mobile}>
+        <ActionMenuTrigger label="Reader menu" />
+        <ActionMenuContent className="w-52">
+          <ActionMenuGroup>
+            <ActionMenuSub>
+              <ActionMenuSubTrigger icon={<Type className="size-4" />}>
                 Formatting
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-52 text-xs">
+              </ActionMenuSubTrigger>
+              <ActionMenuSubContent className="w-52">
                 <ReaderFormattingMenuItems {...props} />
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+              </ActionMenuSubContent>
+            </ActionMenuSub>
             {hasActions ? (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Zap className="size-4" />
+              <ActionMenuSub>
+                <ActionMenuSubTrigger icon={<Zap className="size-4" />}>
                   Actions
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="w-52 text-xs">
+                </ActionMenuSubTrigger>
+                <ActionMenuSubContent className="w-52">
                   <ReaderActionItems
                     {...props}
                     isAuthenticated={isAuthenticated}
                     onShare={handleShare}
                   />
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
+                </ActionMenuSubContent>
+              </ActionMenuSub>
             ) : null}
             {props.toc && props.toc.length > 0 && props.onNavigateToToc ? (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <TableOfContents className="size-4" />
+              <ActionMenuSub>
+                <ActionMenuSubTrigger icon={<TableOfContents className="size-4" />}>
                   Table of Contents
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto p-1.5">
-                  <ul>
-                    <TocList entries={props.toc} onNavigate={props.onNavigateToToc} />
-                  </ul>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
+                </ActionMenuSubTrigger>
+                <ActionMenuSubContent className="max-h-80 w-64 overflow-y-auto p-1.5">
+                  {mobile ? (
+                    <GlassMenuTree entries={props.toc} onNavigate={props.onNavigateToToc} />
+                  ) : (
+                    <ul>
+                      <TocList entries={props.toc} onNavigate={props.onNavigateToToc} />
+                    </ul>
+                  )}
+                </ActionMenuSubContent>
+              </ActionMenuSub>
             ) : null}
             {props.onOpenContactSheet ? (
-              <DropdownMenuItem
+              <ActionMenuItem
+                icon={<LayoutGrid className="size-4" />}
                 onClick={() => {
                   if (mobile) setActiveTab("Read");
                   props.onOpenContactSheet?.();
                 }}
               >
-                <LayoutGrid className="size-4" />
                 Contact sheet
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
             {book ? (
-              <DropdownMenuItem onClick={() => setPrintedPagesOpen(true)}>
-                <BookOpen className="size-4" />
+              <ActionMenuItem
+                icon={<BookOpen className="size-4" />}
+                onClick={() => setPrintedPagesOpen(true)}
+              >
                 Printed pages
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
             {book ? (
-              <DropdownMenuItem onClick={() => addPhotosRef.current?.choosePhotos()}>
-                <Camera className="size-4" />
+              <ActionMenuItem
+                icon={<Camera className="size-4" />}
+                onClick={() => addPhotosRef.current?.choosePhotos()}
+              >
                 Add photos
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
+          </ActionMenuGroup>
+          <ActionMenuSeparator />
+          <ActionMenuGroup>
             {book && book.format !== "pdf" && !props.isPdf ? (
-              <DropdownMenuItem onClick={() => setActiveTab("Review")}>
-                <MessageSquareText data-icon="inline-start" />
+              <ActionMenuItem
+                icon={<MessageSquareText data-icon="inline-start" />}
+                onClick={() => setActiveTab("Review")}
+              >
                 Review
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
             {book ? (
-              <DropdownMenuItem onClick={() => setActiveTab("Details")}>
-                <Info className="size-4" />
+              <ActionMenuItem
+                icon={<Info className="size-4" />}
+                onClick={() => setActiveTab("Details")}
+              >
                 Details
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
             {isAuthenticated && book ? (
-              <DropdownMenuItem onClick={handleShare}>
-                <Share2 className="size-4" />
+              <ActionMenuItem icon={<Share2 className="size-4" />} onClick={handleShare}>
                 Share
-              </DropdownMenuItem>
+              </ActionMenuItem>
             ) : null}
-            <DropdownMenuItem onClick={() => navigate("/library")}>
-              <Library className="size-4" />
+            <ActionMenuItem
+              icon={<Library className="size-4" />}
+              onClick={() => navigate("/library")}
+            >
               Library
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/settings")}>
-              <SettingsIcon className="size-4" />
+            </ActionMenuItem>
+            <ActionMenuItem
+              icon={<SettingsIcon className="size-4" />}
+              onClick={() => navigate("/settings")}
+            >
               Settings
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+            </ActionMenuItem>
+          </ActionMenuGroup>
           {book && activeTab === "Notes" ? (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
+              <ActionMenuSeparator />
+              <ActionMenuGroup>
+                <ActionMenuItem
+                  icon={<Download className="size-4" />}
                   onClick={() => {
                     void exportNotebookMarkdown(book.id, book.title).catch(console.error);
                   }}
                 >
-                  <Download className="size-4" />
                   Export as Markdown
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
+                </ActionMenuItem>
+              </ActionMenuGroup>
             </>
           ) : null}
           {chatActions ? (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <History />
-                    Recent
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="w-64 text-xs">
+              <ActionMenuSeparator />
+              <ActionMenuGroup>
+                <ActionMenuSub>
+                  <ActionMenuSubTrigger icon={<History />}>Recent</ActionMenuSubTrigger>
+                  <ActionMenuSubContent className="w-64">
                     <ChatRecentSessionsMenu
                       bookId={chatActions.bookId}
                       activeSessionId={chatActions.activeSessionId}
                       onSwitchSession={chatActions.onSwitchSession}
                       onNewSession={chatActions.onNewSession}
                     />
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                  </ActionMenuSubContent>
+                </ActionMenuSub>
                 <ChatBookSelectorMenu {...chatActions.bookSelection} />
-                <DropdownMenuItem onClick={chatActions.onNewSession}>
-                  <Plus />
+                <ActionMenuItem icon={<Plus />} onClick={chatActions.onNewSession}>
                   New chat
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
+                </ActionMenuItem>
+              </ActionMenuGroup>
             </>
           ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </ActionMenuContent>
+      </ActionMenu>
       {book ? <AddPhotos ref={addPhotosRef} bookId={book.id} /> : null}
       {book && printedPagesOpen ? (
         <PrintedPagesDialog bookId={book.id} onClose={() => setPrintedPagesOpen(false)} />

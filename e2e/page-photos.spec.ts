@@ -267,6 +267,55 @@ test("photos added away from Notes keep earlier notes and every photo", async ({
   await expect(editor.getByRole("button", { name: /Open photo/ }).first()).toBeInViewport();
 });
 
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+    contextOptions: { reducedMotion: "reduce" },
+  });
+
+  test("the reader menu adds photos and opens printed pages", async ({ page }) => {
+    await installReviewFixture(page);
+    await page.route("**/api/page-photos/*", (route) => route.fulfill({ json: { ok: true } }));
+    await page.route("**/api/page-photos/read", (route) =>
+      route.fulfill({ json: bookPageReading }),
+    );
+    const bookPage = await photographBookPage(page);
+    await openGatsby(page);
+
+    const menuButton = page.getByRole("button", { name: "Reader menu", exact: true });
+    await menuButton.tap();
+    await expect(page.getByRole("menuitem", { name: "Add photos", exact: true })).toBeVisible();
+    await page.waitForTimeout(900);
+    await capture(page, "phone-reader-menu");
+    await page.getByRole("menuitem", { name: "Printed pages", exact: true }).tap();
+    const printedPages = page.getByRole("dialog", { name: "Printed pages" });
+    await expect(printedPages).toBeVisible();
+    await capture(page, "phone-printed-pages");
+    await page.keyboard.press("Escape");
+    await expect(printedPages).toBeHidden();
+
+    await menuButton.tap();
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("menuitem", { name: "Add photos", exact: true }).tap();
+    await (
+      await chooser
+    ).setFiles([{ name: "page.jpg", mimeType: "image/jpeg", buffer: bookPage }]);
+    const dialog = page.getByRole("dialog", { name: "Add to notebook" });
+    await expect(dialog.getByText("Reading photo…")).toHaveCount(0);
+    await capture(page, "phone-add-photos");
+    await dialog.getByRole("button", { name: "Add to notebook", exact: true }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.locator(".ProseMirror:visible").getByRole("button", { name: /Open photo/ }),
+    ).toBeInViewport();
+    await page.waitForTimeout(900);
+    await capture(page, "phone-notes");
+  });
+});
+
 test("deleting a book deletes its photos here and in sync", async ({ page }) => {
   await installReviewFixture(page);
   const deletedPhotos = new Set<string>();

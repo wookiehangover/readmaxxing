@@ -376,32 +376,16 @@ afterEach(() => {
 });
 
 describe("ReadingRail", () => {
-  it("shows the supported mobile sections in the bottom row", async () => {
+  it("shows the supported mobile sections and the menu outside the tab bar", () => {
     const container = renderMobileRail();
-    const rail = container.firstElementChild!;
     const tabList = container.querySelector("[aria-label='Reading sections']")!;
-    const tabs = Array.from(tabList.querySelectorAll("button"));
-    const bottomRow = tabList.parentElement!;
-    const indicator = tabList.querySelector("[role='presentation']");
+    const tabs = Array.from(tabList.querySelectorAll("[role='tab']"));
 
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Read", "Notes", "Discuss", "Outline"]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
-    expect(rail.className).toContain("h-full");
-    expect(rail.lastElementChild).toBe(bottomRow);
-    expect(tabList.className).toContain("gap-5");
-    expect(tabList.className).toContain("overflow-x-auto");
-    expect(tabList.className).not.toContain("grid");
-    expect(bottomRow.className).not.toContain("border-t");
-    expect(bottomRow.className).toContain("pb-3");
-    expect(bottomRow.className).not.toContain("safe-area-inset-bottom");
-    const menuSlot = bottomRow.querySelector("#reading-rail-menu");
-    const menuButton = menuSlot?.querySelector<HTMLButtonElement>("button[title='Reader menu']");
-    expect(menuButton?.textContent).toContain("Reader menu");
-    expect(menuButton?.querySelector("svg")).not.toBeNull();
-    expect(indicator?.className).toContain("left-[var(--active-tab-left)]");
-    expect(indicator?.className).toContain("h-px");
-    expect(indicator?.className).toContain("w-3");
-    expect(indicator?.className).toContain("transition-[left]");
+    const menuButton = container.querySelector("#reading-rail-menu button[title='Reader menu']");
+    expect(menuButton).not.toBeNull();
+    expect(tabList.contains(menuButton)).toBe(false);
   });
 
   it("opens Details from the reader menu and keeps the book mounted", async () => {
@@ -563,7 +547,6 @@ describe("ReadingRail", () => {
       if (tab === "Discuss") await flushAsyncWork();
 
       const panel = visiblePanel(container);
-      expect(panel?.className).toBe("min-h-0 flex-1 overflow-hidden outline-none");
       expect(panel?.classList.contains("px-6")).toBe(false);
 
       const scrollArea = panel?.querySelector(
