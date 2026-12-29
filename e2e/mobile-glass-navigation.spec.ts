@@ -4,7 +4,12 @@ import { seedShelf, TEST_EPUB } from "./helpers/bookshelf";
 
 const TEST_PDF = resolve("e2e/fixtures/test-document.pdf");
 
-test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+test.use({
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 1,
+  contextOptions: { reducedMotion: "reduce" },
+});
 
 async function capture(page: Page, name: string) {
   await page.waitForTimeout(900);
@@ -16,16 +21,20 @@ async function closeMenu(page: Page) {
   await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
+async function openShelf(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("demo-onboarding", "complete"));
+  await seedShelf(page, 12);
+}
+
 async function openBook(page: Page, file: string) {
   await page.locator('input[type="file"][accept=".epub,.pdf"]').first().setInputFiles(file);
   await expect(page.getByTestId("mobile-reading-tabs")).toBeVisible();
 }
 
 for (const width of [320, 390]) {
-  test(`glass tabs and menus drive mobile navigation at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 760 });
-    await page.addInitScript(() => localStorage.setItem("demo-onboarding", "complete"));
-    await seedShelf(page, 12);
+  test(`glass tabs and menus drive the library at ${width}px`, async ({ page }) => {
+    await openShelf(page, width);
 
     const appTabs = page.getByRole("tablist", { name: "Library sections" });
     await page.locator(".bookshelf-book").last().scrollIntoViewIfNeeded();
@@ -51,9 +60,11 @@ for (const width of [320, 390]) {
     await page.getByRole("button", { name: "More library actions" }).tap();
     await page.getByRole("menuitem", { name: "Upload book" }).tap();
     await fileChooser;
+  });
 
+  test(`glass menu formats the book at ${width}px`, async ({ page }) => {
+    await openShelf(page, width);
     await openBook(page, TEST_EPUB);
-    const readerTabs = page.getByRole("tablist", { name: "Reading sections" });
     const menuButton = page.getByRole("button", { name: "Reader menu" });
     await expect(page.locator("iframe").first()).toBeAttached();
     await menuButton.tap();
@@ -72,6 +83,14 @@ for (const width of [320, 390]) {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
+  test(`glass tabs and contents move around the book at ${width}px`, async ({ page }) => {
+    await openShelf(page, width);
+    await openBook(page, TEST_EPUB);
+    const readerTabs = page.getByRole("tablist", { name: "Reading sections" });
+    const menuButton = page.getByRole("button", { name: "Reader menu" });
+    await expect(page.locator("iframe").first()).toBeAttached();
 
     await menuButton.tap();
     await page.getByRole("menuitem", { name: "Table of Contents" }).tap();
