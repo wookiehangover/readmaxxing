@@ -119,9 +119,8 @@ for (const mode of ["single", "scroll"] as const) {
       await expect.poll(() => frame.locator("body").innerText()).not.toContain("SECOND CHAPTER");
       await page.getByRole("button", { name: "Reader menu", exact: true }).click();
       await page.getByRole("menuitem", { name: "Table of Contents", exact: true }).click();
-      await page.getByRole("button", { name: "Second", exact: true }).click();
-      await page.keyboard.press("Escape");
-      await page.keyboard.press("Escape");
+      await page.getByRole("menuitem", { name: "Second", exact: true }).click();
+      await expect(page.getByRole("menu")).toHaveCount(0);
       await expect.poll(() => frame.locator("body").innerText()).not.toContain("SECOND CHAPTER");
       await page.getByRole("tab", { name: "Review", exact: true }).tap();
       await page.getByRole("button", { name: questionText, exact: true }).tap();

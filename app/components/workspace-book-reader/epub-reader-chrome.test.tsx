@@ -10,8 +10,6 @@ vi.mock("~/components/reading-shell/reading-rail-menu-portal", () => ({
 }));
 vi.mock("~/components/reader-settings-menu", () => ({
   ReaderSettingsMenu: () => <button type="button">Reader settings</button>,
-  ReaderFormattingMenu: () => null,
-  ReaderActionsMenu: () => null,
 }));
 
 import {

@@ -40,8 +40,8 @@ export function LibrarySortControl({ sortBy, onSortByChange }: LibrarySortContro
         aria-label={`Sort library by ${current.label}`}
       >
         <ArrowDownAZ data-icon="inline-start" />
-        <span>{current.label}</span>
-        <ChevronDown data-icon="inline-end" />
+        <span className="hidden md:inline">{current.label}</span>
+        <ChevronDown data-icon="inline-end" className="hidden md:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-36">
         <DropdownMenuGroup>

@@ -211,7 +211,10 @@ export function StandardEbooksBrowser({ onBookAdded }: StandardEbooksBrowserProp
         </LibraryHeaderControls>
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 md:px-6">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto p-4 pb-[calc(1rem+var(--mobile-nav-clearance,0px))] md:px-6"
+      >
         {isInitialLoading ? (
           settings.standardEbooksView === "grid" ? (
             <div className="flex flex-wrap gap-8 justify-center md:justify-start  max-w-screen-2xl mx-auto">

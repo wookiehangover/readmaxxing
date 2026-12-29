@@ -5,8 +5,6 @@ import type { Settings } from "~/lib/settings";
 
 vi.mock("~/components/reader-settings-menu", () => ({
   ReaderSettingsMenu: () => null,
-  ReaderFormattingMenu: () => null,
-  ReaderActionsMenu: () => null,
 }));
 
 import { PdfReaderView } from "~/components/workspace-pdf-reader/pdf-reader-view";

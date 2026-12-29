@@ -493,3 +493,13 @@
 **Consequences.** Tests must check both rendering paths.
 
 **Code.** `e2e/workspace.spec.ts`
+
+## Mobile navigation uses liquid glass with a flat fallback
+
+**Context.** `@glass-hq/liquid-glass` throws when WebGL2, `OffscreenCanvas`, popovers, or `light-dark()` are missing (for example Safari before 17.5). Glass cannot show content inside an iframe, and EPUB pages render in one.
+
+**Decision.** Mobile tabs and overflow menus render as glass only when `supportsLiquidGlass()` passes; otherwise they use a flat tab bar and the regular dropdown. `ActionMenu` holds one menu definition for both. The Read tab reserves `--mobile-nav-clearance` so EPUB text never sits under the bar, while other scrollers pad their content by it and scroll beneath the glass.
+
+**Consequences.** Buttons nested in a glass menu row never receive clicks, so secondary controls such as steppers must be sibling rows (`data-lg-row`). New mobile scrollers must add the clearance padding.
+
+**Code.** `app/lib/liquid-glass.ts`, `app/components/ui/action-menu.tsx`, `app/components/mobile-nav/glass-tab-bar.tsx`

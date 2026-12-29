@@ -18,7 +18,7 @@
   padding-top: 32px;
 }
 .bookshelf-stack {
-  padding: 16px 8px 48px;
+  padding: 16px 8px calc(48px + var(--mobile-nav-clearance, 0px));
   margin: 0 -8px;
   list-style: none;
   /* Let the soft shadows extend past the stack's narrow content gutters. */

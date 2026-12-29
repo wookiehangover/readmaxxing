@@ -220,7 +220,7 @@ export function LibraryBrowseContent({ onOpenBook }: LibraryBrowseContentProps =
           </div>
         </div>
       ) : libraryView === "table" ? (
-        <div className="flex-1 overflow-hidden p-4 pt-2 md:p-6 md:pt-3">
+        <div className="flex-1 overflow-hidden px-4 pt-2 md:p-6 md:pt-3">
           <div className="mx-auto h-full w-full max-w-6xl">
             <LibraryTable
               books={filteredBooks}
@@ -235,7 +235,7 @@ export function LibraryBrowseContent({ onOpenBook }: LibraryBrowseContentProps =
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto p-4 pt-2 md:p-6">
+        <div className="flex-1 overflow-y-auto p-4 pt-2 pb-[calc(1rem+var(--mobile-nav-clearance,0px))] md:p-6">
           <div className="flex flex-wrap gap-8 justify-center md:justify-start max-w-screen-2xl mx-auto">
             {sortedGridBooks.map((book) => {
               return (

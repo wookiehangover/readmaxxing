@@ -1,12 +1,14 @@
 import { Library, Check } from "lucide-react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { GlassMenuItem } from "@glass-hq/liquid-glass/react";
 import {
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-} from "~/components/ui/dropdown-menu";
+  ActionMenuGroup,
+  ActionMenuLabel,
+  ActionMenuSub,
+  ActionMenuSubContent,
+  ActionMenuSubTrigger,
+  useIsGlassMenu,
+} from "~/components/ui/action-menu";
 import type { ChatBookSelection } from "~/lib/context/reading-chat-menu-context";
 import { cn } from "~/lib/utils";
 
@@ -21,6 +23,18 @@ function CircularCheckboxItem({
   onCheckedChange: () => void;
   children: React.ReactNode;
 }) {
+  if (useIsGlassMenu()) {
+    return (
+      <GlassMenuItem
+        checked={checked}
+        disabled={disabled}
+        closeOnSelect={false}
+        onSelect={onCheckedChange}
+      >
+        <span className="block truncate">{children}</span>
+      </GlassMenuItem>
+    );
+  }
   return (
     <MenuPrimitive.CheckboxItem
       checked={checked}
@@ -57,14 +71,11 @@ export function ChatBookSelectorMenu({
   if (openBooks.length < 2) return null;
 
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <Library />
-        Books in this chat
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="min-w-52">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Books in this chat</DropdownMenuLabel>
+    <ActionMenuSub>
+      <ActionMenuSubTrigger icon={<Library />}>Books in this chat</ActionMenuSubTrigger>
+      <ActionMenuSubContent className="min-w-52">
+        <ActionMenuGroup>
+          <ActionMenuLabel>Books in this chat</ActionMenuLabel>
           {openBooks.map((book) => {
             const isOwn = book.id === ownBookId;
             const checked = isOwn || selectedBookIds.includes(book.id);
@@ -79,8 +90,8 @@ export function ChatBookSelectorMenu({
               </CircularCheckboxItem>
             );
           })}
-        </DropdownMenuGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+        </ActionMenuGroup>
+      </ActionMenuSubContent>
+    </ActionMenuSub>
   );
 }

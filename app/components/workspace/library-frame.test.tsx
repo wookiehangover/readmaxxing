@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookMeta } from "~/lib/stores/book-store";
 
 const mocks = vi.hoisted(() => ({
+  isMobile: false,
   books: [] as BookMeta[],
   lastOpenedMap: new Map<string, number>(),
   auth: {
@@ -20,6 +21,8 @@ vi.mock("~/lib/themis/provider", () => ({
     },
   }),
 }));
+
+vi.mock("~/hooks/use-mobile", () => ({ useIsMobile: () => mocks.isMobile }));
 
 vi.mock("~/lib/context/auth-context", () => ({
   useAuth: () => mocks.auth,
@@ -89,6 +92,7 @@ beforeEach(() => {
   mocks.books = [];
   mocks.lastOpenedMap = new Map();
   mocks.auth.isAuthenticated = false;
+  mocks.isMobile = false;
 });
 
 afterEach(() => {
@@ -189,43 +193,28 @@ describe("LibraryFrame", () => {
     expect(nav.textContent).not.toContain("…");
     expect(container.textContent).toContain("Browse body");
     expect(container.querySelector("aside")).toBeNull();
-    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
     expect(container.querySelector('[aria-label="Open sidebar"]')).toBeNull();
   });
 
-  it("places the shared text navigation below the page content on mobile", () => {
-    const { container } = renderFrame("/standard-ebooks");
-    const mobileNav = container.querySelector<HTMLElement>(
-      '[data-slot="library-mobile-navigation"]',
-    )!;
-    const links = Array.from(mobileNav.querySelectorAll("a"));
-    const activeLink = mobileNav.querySelector<HTMLAnchorElement>('a[href="/standard-ebooks"]')!;
-    const tablist = mobileNav.querySelector<HTMLElement>('[role="tablist"]')!;
-    const indicator = mobileNav.querySelector<HTMLElement>('[role="presentation"]')!;
-    const overflow = mobileNav.querySelector<HTMLButtonElement>(
-      'button[title="More library actions"]',
-    )!;
-    const headerNavigation = container.querySelector<HTMLElement>(
-      '[data-slot="library-header-navigation"]',
-    )!;
+  it("moves mobile navigation to tabs and keeps actions in the header", () => {
+    mocks.isMobile = true;
+    const { container } = renderFrame("/standard-ebooks", <LocationProbe />);
+    const mobileNav = container.querySelector('[data-slot="library-mobile-navigation"]')!;
+    const tabs = Array.from(mobileNav.querySelectorAll<HTMLElement>('[role="tab"]'));
 
-    expect(mobileNav.className).toContain("md:hidden");
-    expect(mobileNav.className).not.toContain("border-t");
-    expect(mobileNav.previousElementSibling?.textContent).toBe("Browse body");
-    expect(links.map((link) => link.textContent)).toEqual(["Library", "Free ebooks", "Settings"]);
-    expect(activeLink.getAttribute("aria-current")).toBe("page");
-    expect(activeLink.className).toContain("text-foreground");
-    expect(tablist.className).toContain("gap-5");
-    expect(tablist.className).not.toContain("grid");
-    expect(tablist.className).not.toContain("justify-between");
-    expect(indicator.className).toContain("left-[var(--active-tab-left)]");
-    expect(indicator.className).toContain("h-px");
-    expect(indicator.className).toContain("w-3");
-    expect(indicator.className).toContain("transition-[left]");
-    expect(overflow.closest('[data-slot="library-mobile-navigation"]')).toBe(mobileNav);
-    expect(overflow.querySelector("svg")).not.toBeNull();
-    expect(headerNavigation.className).toContain("hidden");
-    expect(headerNavigation.className).toContain("md:block");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Library", "Free ebooks", "Settings"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual([
+      "false",
+      "true",
+      "false",
+    ]);
+    expect(container.querySelector('[data-slot="library-header-navigation"]')).toBeNull();
+    const overflow = container.querySelectorAll('button[title="More library actions"]');
+    expect(overflow).toHaveLength(1);
+    expect(overflow[0]?.closest("header")).not.toBeNull();
+
+    act(() => tabs[0]?.click());
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe("/library");
   });
 
   it("hides Login when authenticated", () => {
@@ -236,46 +225,30 @@ describe("LibraryFrame", () => {
     expect(nav.querySelector('a[href="/login"]')).toBeNull();
   });
 
-  it("shows iconed upload and bug report actions and omits an empty Recent section", () => {
-    const inputClick = vi.spyOn(HTMLInputElement.prototype, "click");
-    const { container } = renderFrame("/library");
-    const headerNavigation = container.querySelector<HTMLElement>(
-      '[data-slot="library-header-navigation"]',
-    )!;
-    const mobileNavigation = container.querySelector<HTMLElement>(
-      '[data-slot="library-mobile-navigation"]',
-    )!;
-    const overflow = container.querySelectorAll('button[title="More library actions"]');
-    const headerActions = Array.from(headerNavigation.querySelectorAll("button")).filter(
-      (button) => !button.title.includes("More library actions"),
-    );
-    const mobileActions = Array.from(mobileNavigation.querySelectorAll("button")).filter(
-      (button) => !button.title.includes("More library actions"),
-    );
+  it.each([false, true])(
+    "offers upload and bug report without an empty Recent section when mobile is %s",
+    (isMobile) => {
+      mocks.isMobile = isMobile;
+      const inputClick = vi.spyOn(HTMLInputElement.prototype, "click");
+      const { container } = renderFrame("/library");
+      const actions = Array.from(container.querySelectorAll("header button")).filter(
+        (button): button is HTMLButtonElement =>
+          ["Upload book", "Bug report"].includes(button.textContent ?? ""),
+      );
 
-    expect(overflow).toHaveLength(2);
-    expect(headerActions.map((button) => button.textContent)).toEqual([
-      "Upload book",
-      "Bug report",
-    ]);
-    expect(mobileActions.map((button) => button.textContent)).toEqual([
-      "Upload book",
-      "Bug report",
-    ]);
-    for (const actions of [headerActions, mobileActions]) {
+      expect(actions.map((button) => button.textContent)).toEqual(["Upload book", "Bug report"]);
       expect(actions[0]?.querySelector("svg.lucide-upload")).not.toBeNull();
       expect(actions[1]?.querySelector("svg.lucide-bug")).not.toBeNull();
-    }
-    expect(container.textContent).not.toContain("Recent");
-    expect(container.querySelector("hr")).toBeNull();
-    act(() => mobileActions[0]?.click());
-    expect(inputClick).toHaveBeenCalledOnce();
-
-    act(() => mobileActions[1]?.click());
-    expect(
-      container.querySelector('[data-testid="bug-report-state"]')?.getAttribute("data-open"),
-    ).toBe("true");
-  });
+      expect(container.textContent).not.toContain("Recent");
+      expect(container.querySelector("hr")).toBeNull();
+      act(() => actions[0]?.click());
+      expect(inputClick).toHaveBeenCalledOnce();
+      act(() => actions[1]?.click());
+      expect(
+        container.querySelector('[data-testid="bug-report-state"]')?.getAttribute("data-open"),
+      ).toBe("true");
+    },
+  );
 
   it("lists the five most recently opened books and navigates to the selected book", () => {
     mocks.books = Array.from({ length: 7 }, (_, index) => ({
