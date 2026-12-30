@@ -1,3 +1,4 @@
+import { getCatalog, searchCatalog } from "~/lib/standard-ebooks-catalog.server";
 import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import { parseHTML } from "linkedom";
 import type { Route } from "./+types/api.standard-ebooks.search";
@@ -49,7 +50,17 @@ export async function loader({ request }: Route.LoaderArgs) {
   const query = url.searchParams.get("query") ?? "";
   const requestedPage = Number(url.searchParams.get("page"));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const data = await searchBooks(query, page, request.signal);
+  return Response.json(data, {
+    headers: {
+      "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
+    },
+  });
+}
 
+export async function searchBooks(query: string, page: number, signal: AbortSignal) {
+  const catalog = await getCatalog(signal);
+  if (catalog) return searchCatalog(catalog, query, page);
   const params = query
     ? new URLSearchParams({
         query,
@@ -62,14 +73,8 @@ export async function loader({ request }: Route.LoaderArgs) {
         sort: "popularity",
       });
 
-  const res = await fetchEbookResource(`${SE_BASE}/ebooks?${params.toString()}`, request.signal);
+  const res = await fetchEbookResource(`${SE_BASE}/ebooks?${params.toString()}`, signal);
 
   const html = await res.text();
-  const data = parseSearchHtml(html, page);
-
-  return Response.json(data, {
-    headers: {
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
-    },
-  });
+  return parseSearchHtml(html, page);
 }

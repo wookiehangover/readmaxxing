@@ -15,7 +15,7 @@ import { createResumableStreamContext } from "resumable-stream";
 import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import type { Route } from "./+types/api.chat";
-import { SE_BASE, parseSearchHtml } from "./api.standard-ebooks.search";
+import { SE_BASE, searchBooks } from "./api.standard-ebooks.search";
 import type { BookChapter } from "~/lib/epub/epub-text-extract";
 import { getOrBuildBookIndex, locateTextAnchor, searchBook } from "~/lib/orama-book-search";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
@@ -944,17 +944,7 @@ export async function action({ request }: Route.ActionArgs) {
                 ),
             }),
             execute: async ({ query }) => {
-              const params = new URLSearchParams({
-                query,
-                "per-page": "6",
-                page: "1",
-              });
-              const res = await fetch(`${SE_BASE}/ebooks?${params.toString()}`);
-              if (!res.ok) {
-                return { error: `Standard Ebooks returned ${res.status}` };
-              }
-              const html = await res.text();
-              const data = parseSearchHtml(html, 1);
+              const data = await searchBooks(query, 1, request.signal);
               const books = data.books
                 .filter((b) => b.urlPath && b.title && b.urlPath.startsWith("/ebooks/"))
                 .filter((b) => b.title.toLowerCase() !== primary.title.toLowerCase())

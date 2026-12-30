@@ -1,3 +1,4 @@
+import { getCatalog } from "~/lib/standard-ebooks-catalog.server";
 import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import { parseHTML } from "linkedom";
 import type { Route } from "./+types/api.standard-ebooks.new-releases";
@@ -43,6 +44,8 @@ function parseAtomFeed(xml: string): SEBook[] {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const catalog = await getCatalog(request.signal);
+  if (catalog) return Response.json(catalog.slice(0, 30).map((entry) => entry.book));
   const res = await fetchEbookResource(`${SE_BASE}/feeds/atom/new-releases`, request.signal);
 
   const xml = await res.text();
