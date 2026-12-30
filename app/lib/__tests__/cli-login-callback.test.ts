@@ -7,6 +7,36 @@ const url = "http://127.0.0.1:54321/callback";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("browser callback", () => {
+  it.each([1024, 65535])("accepts port boundary %i", (port) => {
+    const callback = "http://127.0.0.1:" + port + "/callback";
+    expect(parseCliCallback(new URLSearchParams({ callback, state }))).toEqual({
+      url: callback,
+      state,
+    });
+  });
+  it.each([
+    "https://127.0.0.1:54321/callback",
+    "http://127.0.0.1/callback",
+    "http://127.0.0.1:1023/callback",
+    "http://127.0.0.1:65536/callback",
+    "http://[::1]:54321/callback",
+    "http://127.0.0.2:54321/callback",
+    "http://user@127.0.0.1:54321/callback",
+    "http://:password@127.0.0.1:54321/callback",
+    url + "/",
+    "/callback",
+    "",
+  ])("rejects callback %j", (callback) => {
+    expect(parseCliCallback(new URLSearchParams({ callback, state }))).toBeNull();
+  });
+  it.each([
+    state.slice(1),
+    state + "a",
+    ...["=", "+", "/", "\n", "é"].map((char) => state.slice(1) + char),
+  ])("rejects invalid state %j", (invalid) => {
+    expect(parseCliCallback(new URLSearchParams({ callback: url, state: invalid }))).toBeNull();
+  });
+
   it("accepts the CLI's loopback URL and rejects other destinations or missing state", () => {
     expect(parseCliCallback(new URLSearchParams({ callback: url, state }))).toEqual({ url, state });
     for (const callback of [

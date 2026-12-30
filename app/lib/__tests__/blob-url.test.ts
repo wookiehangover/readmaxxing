@@ -25,6 +25,38 @@ describe("isPublicBlobUrl", () => {
 });
 
 describe("coverCacheKey", () => {
+  const version = "abcdef01".repeat(4);
+  const remoteCoverUrl = "https://reader.test/" + version + ".jpg";
+  const plain = "https://reader.test/book.jpg";
+  it.each([
+    ["normalize uppercase", { coverBlobUrl: remoteCoverUrl.toUpperCase() }, version],
+    [
+      "prefer blob version",
+      { coverBlobUrl: "/covers/" + "1".repeat(32), remoteCoverUrl },
+      "1".repeat(32),
+    ],
+    [
+      "ignore obsolete remote version",
+      { coverBlobUrl: plain, remoteCoverUrl, updatedAt: 42 },
+      "42",
+    ],
+    ["use remote after blob removal", { coverBlobUrl: null, remoteCoverUrl }, version],
+    ["ignore invalid timestamp with hash", { remoteCoverUrl, updatedAt: NaN }, version],
+    ["accept zero timestamp", { coverBlobUrl: plain, updatedAt: 0 }, "0"],
+    ["ignore short digest", { coverBlobUrl: version.slice(1) }, null],
+    ["ignore nonhex digest", { coverBlobUrl: version.slice(1) + "g" }, null],
+    ["empty remote", { remoteCoverUrl: "", updatedAt: 1 }, null],
+    ["deleted covers", { coverBlobUrl: null, remoteCoverUrl: null, updatedAt: 1 }, null],
+  ] as const)("%s", (_, book, key) => {
+    expect(coverCacheKey(book)).toBe(key);
+  });
+  it.each([undefined, null, NaN, Infinity, -Infinity])(
+    "ignores unusable timestamp %s",
+    (updatedAt) => {
+      expect(coverCacheKey({ coverBlobUrl: plain, updatedAt })).toBeNull();
+    },
+  );
+
   it("uses the last 32 hex characters from the cover blob URL", () => {
     const key = coverCacheKey({
       remoteCoverUrl:
