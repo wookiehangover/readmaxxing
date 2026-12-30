@@ -31,7 +31,7 @@ async function loadCatalog() {
   const result = await get(catalogPath, options);
   if (!result) return [];
   if (!result.stream) throw new Error("Cannot read catalog");
-  catalogEtag = result.blob.etag;
+  catalogEtag = result.blob.etag.replace(/^W\//, "");
   return new Response(result.stream).json();
 }
 
@@ -129,12 +129,15 @@ async function build({ name, sha }, cwd) {
     Array.from(doc.getElementsByTagName("dc:" + tag), (el) => el.textContent.trim()).filter(
       Boolean,
     );
-  const urlPath = "/ebooks/" + name.replaceAll("_", "/");
+  const urlPath = values("identifier")[0]?.match(
+    /^https:\/\/standardebooks\.org(\/ebooks\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)+)$/,
+  )?.[1];
   const title = values("title")[0];
   const author = values("creator").join(", ");
   const date = values("date")[0];
   if (
-    values("identifier")[0] !== "https://standardebooks.org" + urlPath ||
+    !urlPath ||
+    urlPath.slice("/ebooks/".length).replaceAll("/", "_").slice(0, 100) !== name ||
     !title ||
     !author ||
     !Number.isFinite(Date.parse(date)) ||
