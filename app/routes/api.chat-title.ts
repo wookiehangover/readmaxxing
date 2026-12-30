@@ -1,3 +1,4 @@
+import { privateJson, readJsonObject } from "~/lib/private-json";
 import { generateText, type UIMessage } from "ai";
 import { gateway } from "@ai-sdk/gateway";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
@@ -9,18 +10,26 @@ interface ChatTitleRequestBody {
 export async function action({ request }: { request: Request }) {
   const session = await getSessionFromRequest(request);
   if (!session) {
-    return Response.json({ error: "auth_required" }, { status: 401 });
+    return privateJson({ error: "auth_required" }, { status: 401 });
   }
 
-  const body = (await request.json()) as ChatTitleRequestBody;
+  const body = (await readJsonObject(request)) as ChatTitleRequestBody | null;
+  if (!body) {
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
+  }
   const { messages } = body;
 
-  if (!messages || !Array.isArray(messages) || messages.length === 0) {
-    return Response.json({ error: "Missing or invalid messages" }, { status: 400 });
+  if (
+    !messages ||
+    !Array.isArray(messages) ||
+    messages.length === 0 ||
+    messages.some((message) => typeof message?.role !== "string")
+  ) {
+    return privateJson({ error: "Missing or invalid messages" }, { status: 400 });
   }
 
   if (messages.length > 10) {
-    return Response.json({ error: "Too many messages for title generation" }, { status: 400 });
+    return privateJson({ error: "Too many messages for title generation" }, { status: 400 });
   }
 
   const historyString = messages
@@ -28,7 +37,10 @@ export async function action({ request }: { request: Request }) {
     .map((message) => {
       const textParts = Array.isArray(message.parts)
         ? message.parts
-            .filter((p): p is { type: "text"; text: string } => p.type === "text")
+            .filter(
+              (p): p is { type: "text"; text: string } =>
+                p?.type === "text" && typeof p.text === "string",
+            )
             .map((p) => p.text)
             .join("\n")
         : "";
@@ -48,5 +60,5 @@ export async function action({ request }: { request: Request }) {
     ],
   });
 
-  return Response.json({ title: text.trim() });
+  return privateJson({ title: text.trim() });
 }

@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { createHash } from "node:crypto";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
 import { getBookByIdForUser } from "~/lib/database/book/book";
@@ -110,27 +111,30 @@ export async function action({
   params: { bookId: string };
 }) {
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const session = await getSessionFromRequest(request);
-  if (!session) return Response.json({ error: "auth_required" }, { status: 401 });
+  if (!session) return privateJson({ error: "auth_required" }, { status: 401 });
 
   const book = await getBookByIdForUser(params.bookId, session.userId);
-  if (!book) return Response.json({ error: "Book not found" }, { status: 404 });
+  if (!book) return privateJson({ error: "Book not found" }, { status: 404 });
 
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const payload = parseIngestPayload(rawBody);
-  if ("error" in payload) return Response.json({ error: payload.error }, { status: 400 });
+  if ("error" in payload) return privateJson({ error: payload.error }, { status: 400 });
 
   const expectedFingerprint = computeReadingFingerprint({
     userId: session.userId,
@@ -138,7 +142,7 @@ export async function action({
     locator: payload.locator,
   });
   if (payload.fingerprint !== expectedFingerprint) {
-    return Response.json({ error: "fingerprint does not match payload" }, { status: 400 });
+    return privateJson({ error: "fingerprint does not match payload" }, { status: 400 });
   }
 
   const existing = await getReadingIngestUnitByLocator(
@@ -163,7 +167,7 @@ export async function action({
     if (existing.status === "pending" || existing.status === "error") {
       scheduleReadingIngestQueue(session.userId);
     }
-    return Response.json({ deduplicated: true, unit: serializeUnit(refreshed ?? existing) });
+    return privateJson({ deduplicated: true, unit: serializeUnit(refreshed ?? existing) });
   }
 
   const inserted = await insertReadingIngestUnit({
@@ -173,15 +177,15 @@ export async function action({
   });
   if (inserted) {
     scheduleReadingIngestQueue(session.userId);
-    return Response.json({ deduplicated: false, unit: serializeUnit(inserted) }, { status: 202 });
+    return privateJson({ deduplicated: false, unit: serializeUnit(inserted) }, { status: 202 });
   }
 
   const raced = await getReadingIngestUnitByLocator(session.userId, params.bookId, payload.locator);
   if (!raced) {
-    return Response.json({ error: "Ingest unit conflict could not be resolved" }, { status: 409 });
+    return privateJson({ error: "Ingest unit conflict could not be resolved" }, { status: 409 });
   }
   if (raced.status === "pending" || raced.status === "error") {
     scheduleReadingIngestQueue(session.userId);
   }
-  return Response.json({ deduplicated: true, unit: serializeUnit(raced) });
+  return privateJson({ deduplicated: true, unit: serializeUnit(raced) });
 }

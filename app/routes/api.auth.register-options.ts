@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { generateRegistrationOptions } from "@simplewebauthn/server";
 import { RP_NAME, getRpId, CHALLENGE_TTL_SECONDS } from "~/lib/auth-config";
 import { upsertUser } from "~/lib/database/user/user";
@@ -6,12 +7,12 @@ import { saveChallenge } from "~/lib/database/auth/challenge";
 
 export async function loader() {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   const user = await upsertUser(crypto.randomUUID());
   if (!user) {
-    return Response.json({ error: "Failed to create user" }, { status: 500 });
+    return privateJson({ error: "Failed to create user" }, { status: 500 });
   }
 
   const existingPasskeys = await getPasskeysByUserId(user.id);
@@ -41,5 +42,5 @@ export async function loader() {
     expiresAt,
   });
 
-  return Response.json({ options, userId: user.id, challengeId: challengeRow?.id ?? null });
+  return privateJson({ options, userId: user.id, challengeId: challengeRow?.id ?? null });
 }

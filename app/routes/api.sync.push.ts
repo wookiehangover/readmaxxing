@@ -1,3 +1,4 @@
+import { privateJson, readJsonObject } from "~/lib/private-json";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { upsertHighlight, softDeleteHighlight } from "~/lib/database/annotation/highlight";
 import { upsertNotebook } from "~/lib/database/annotation/notebook";
@@ -222,24 +223,25 @@ export async function processEntry(
 
 export async function action({ request }: { request: Request }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   if (request.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
   }
 
   const { userId } = await requireAuth(request);
 
-  let body: SyncPushRequest;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  const body = (await readJsonObject(request)) as SyncPushRequest | null;
+  if (!body) {
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (!body.changes || !Array.isArray(body.changes)) {
-    return Response.json({ error: "Missing or invalid 'changes' array" }, { status: 400 });
+  if (
+    !Array.isArray(body.changes) ||
+    body.changes.some((entry) => !entry || typeof entry.entity !== "string")
+  ) {
+    return privateJson({ error: "Missing or invalid 'changes' array" }, { status: 400 });
   }
 
   const entityOrder: Record<string, number> = {
@@ -288,5 +290,5 @@ export async function action({ request }: { request: Request }) {
     serverTimestamp: new Date().toISOString(),
   };
 
-  return Response.json(response);
+  return privateJson(response);
 }

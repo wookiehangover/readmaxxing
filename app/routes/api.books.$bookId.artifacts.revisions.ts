@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
 import { getBookByIdForUser } from "~/lib/database/book/book";
 import {
@@ -17,18 +18,18 @@ export async function loader({
   params: { bookId: string };
 }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const session = await getSessionFromRequest(request);
-  if (!session) return Response.json({ error: "auth_required" }, { status: 401 });
+  if (!session) return privateJson({ error: "auth_required" }, { status: 401 });
 
   const book = await getBookByIdForUser(params.bookId, session.userId);
-  if (!book) return Response.json({ error: "Book not found" }, { status: 404 });
+  if (!book) return privateJson({ error: "Book not found" }, { status: 404 });
 
   const kind = new URL(request.url).searchParams.get("kind");
   if (!isArtifactKind(kind)) {
-    return Response.json({ error: "kind must be outline, characters, or wiki" }, { status: 400 });
+    return privateJson({ error: "kind must be outline, characters, or wiki" }, { status: 400 });
   }
 
   const revisions = await listReadingArtifactRevisions({
@@ -36,5 +37,5 @@ export async function loader({
     bookId: params.bookId,
     kind,
   });
-  return Response.json({ bookId: params.bookId, kind, revisions });
+  return privateJson({ bookId: params.bookId, kind, revisions });
 }

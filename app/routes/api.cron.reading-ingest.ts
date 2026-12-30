@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { timingSafeEqual } from "node:crypto";
 import { sweepReadingIngestQueues } from "~/lib/reading-agent/dispatch.server";
 
@@ -6,11 +7,11 @@ export async function loader({ request }: { request: Request }): Promise<Respons
   const authorization = request.headers.get("Authorization") ?? "";
   const provided = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!expected || !secretsMatch(provided, expected)) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
+    return privateJson({ error: "unauthorized" }, { status: 401 });
   }
 
   const swept = await sweepReadingIngestQueues();
-  return Response.json({ swept });
+  return privateJson({ swept });
 }
 
 function secretsMatch(actual: string, expected: string): boolean {

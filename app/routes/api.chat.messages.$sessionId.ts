@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import type { UIMessage } from "ai";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import {
@@ -30,7 +31,7 @@ export async function loader({
   params: { sessionId: string };
 }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const { userId } = await requireAuth(request);
@@ -41,7 +42,7 @@ export async function loader({
   }
 
   const rows = await getMessagesBySession(params.sessionId);
-  return Response.json({
+  return privateJson({
     messages: rows.map(rowToUIMessage),
     activeStreamId: session.activeStreamId,
   });

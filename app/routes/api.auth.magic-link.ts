@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import type { Route } from "./+types/api.auth.magic-link";
 import { getRpOrigin, MAGIC_LINK_TTL_SECONDS } from "~/lib/auth-config";
 import { generateMagicLinkToken } from "~/lib/auth-token.server";
@@ -6,11 +7,14 @@ import { replaceMagicLinkForUser } from "~/lib/database/auth/magic-link";
 
 export async function action({ request }: Route.ActionArgs) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
   const { userId } = await requireAuth(request);
@@ -19,10 +23,10 @@ export async function action({ request }: Route.ActionArgs) {
 
   const magicLink = await replaceMagicLinkForUser({ userId, tokenHash, expiresAt });
   if (!magicLink) {
-    return Response.json({ error: "Failed to create magic link" }, { status: 500 });
+    return privateJson({ error: "Failed to create magic link" }, { status: 500 });
   }
 
-  return Response.json({
+  return privateJson({
     url: `${getRpOrigin()}/api/auth/magic-link/consume?token=${token}`,
     expiresAt: expiresAt.toISOString(),
   });

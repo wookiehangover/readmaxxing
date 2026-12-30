@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 const ADMIN_API_DOC = `# Readmax Admin Bug Reports API
 
 This public llms.txt file describes the admin bug-reports API for LLM agents.
@@ -60,5 +61,5 @@ export async function action(): Promise<Response> {
 }
 
 function methodNotAllowed(): Response {
-  return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET" } });
+  return privateJson({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET" } });
 }

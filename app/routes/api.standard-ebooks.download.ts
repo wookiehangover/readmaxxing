@@ -1,9 +1,10 @@
+import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import type { Route } from "./+types/api.standard-ebooks.download";
 
 const SE_BASE = "https://standardebooks.org";
 
 export function isValidEbookPath(path: string): boolean {
-  return /^\/ebooks\/[a-zA-Z0-9/_-]+[a-zA-Z0-9]$/.test(path);
+  return !path.includes("//") && /^\/ebooks\/[a-zA-Z0-9/_-]+[a-zA-Z0-9]$/.test(path);
 }
 
 function deriveEpubDownloadUrl(urlPath: string): string {
@@ -31,17 +32,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     throw new Response("Invalid download URL", { status: 400 });
   }
 
-  const res = await fetch(downloadUrl);
+  const res = await fetchEbookResource(downloadUrl, request.signal);
 
-  if (!res.ok) {
-    throw new Response(`Standard Ebooks returned ${res.status}`, {
-      status: 502,
-    });
-  }
-
-  const body = await res.arrayBuffer();
-
-  return new Response(body, {
+  return new Response(res.body, {
     headers: {
       "Content-Type": "application/epub+zip",
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",

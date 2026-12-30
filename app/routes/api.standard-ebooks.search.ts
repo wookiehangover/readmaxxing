@@ -1,3 +1,4 @@
+import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import { parseHTML } from "linkedom";
 import type { Route } from "./+types/api.standard-ebooks.search";
 import type { SEBook, SESearchResult } from "~/lib/standard-ebooks";
@@ -19,12 +20,14 @@ export function parseSearchHtml(html: string, page: number): SESearchResult {
     const imgEl = li.querySelector("img");
     const aboutAttr = li.getAttribute("about");
 
-    if (titleEl && authorEl) {
+    if (titleEl && authorEl && aboutAttr) {
+      const src = imgEl?.getAttribute("src")?.trim();
+      const cover = src && URL.canParse(src, SE_BASE) ? new URL(src, SE_BASE) : null;
       books.push({
         title: titleEl.textContent?.trim() ?? "",
         author: authorEl.textContent?.trim() ?? "",
-        urlPath: aboutAttr ?? "",
-        coverUrl: imgEl ? `${SE_BASE}${imgEl.getAttribute("src")}` : null,
+        urlPath: aboutAttr,
+        coverUrl: cover?.protocol === "https:" ? cover.href : null,
       });
     }
   });
@@ -32,8 +35,8 @@ export function parseSearchHtml(html: string, page: number): SESearchResult {
   let totalPages = 1;
   const paginationLinks = doc.querySelectorAll("nav.pagination a");
   paginationLinks.forEach((a) => {
-    const pageNum = parseInt(a.textContent?.trim() ?? "", 10);
-    if (!isNaN(pageNum) && pageNum > totalPages) {
+    const pageNum = Number(a.textContent?.trim());
+    if (Number.isSafeInteger(pageNum) && pageNum > totalPages) {
       totalPages = pageNum;
     }
   });
@@ -44,7 +47,8 @@ export function parseSearchHtml(html: string, page: number): SESearchResult {
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const query = url.searchParams.get("query") ?? "";
-  const page = parseInt(url.searchParams.get("page") ?? "1", 10);
+  const requestedPage = Number(url.searchParams.get("page"));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const params = query
     ? new URLSearchParams({
@@ -58,12 +62,7 @@ export async function loader({ request }: Route.LoaderArgs) {
         sort: "popularity",
       });
 
-  const res = await fetch(`${SE_BASE}/ebooks?${params.toString()}`);
-  if (!res.ok) {
-    throw new Response(`Standard Ebooks returned ${res.status}`, {
-      status: 502,
-    });
-  }
+  const res = await fetchEbookResource(`${SE_BASE}/ebooks?${params.toString()}`, request.signal);
 
   const html = await res.text();
   const data = parseSearchHtml(html, page);

@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import {
   getCurrentReadingArtifacts,
   type ReadingArtifactRow,
@@ -22,21 +23,21 @@ function serializeArtifact(artifact: ReadingArtifactRow) {
 
 export async function loader({ params }: { params: { id: string } }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const shareLink = await getShareLink(params.id);
-  if (!shareLink) return Response.json({ error: "Share link not found" }, { status: 404 });
+  if (!shareLink) return privateJson({ error: "Share link not found" }, { status: 404 });
   if (isExpired(shareLink)) {
-    return Response.json({ error: "Share link expired" }, { status: 410 });
+    return privateJson({ error: "Share link expired" }, { status: 410 });
   }
   if (isExhausted(shareLink)) {
-    return Response.json({ error: "Share link exhausted" }, { status: 410 });
+    return privateJson({ error: "Share link exhausted" }, { status: 410 });
   }
 
   const rows = await getCurrentReadingArtifacts(shareLink.userId, shareLink.bookId);
   const outline = rows.find((artifact) => artifact.kind === "outline");
-  return Response.json({
+  return privateJson({
     bookId: shareLink.bookId,
     artifact: outline ? serializeArtifact(outline) : null,
   });

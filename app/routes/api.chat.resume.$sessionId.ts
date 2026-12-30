@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { waitUntil } from "@vercel/functions";
 import { UI_MESSAGE_STREAM_HEADERS } from "ai";
 import { createResumableStreamContext } from "resumable-stream";
@@ -12,7 +13,7 @@ export async function loader({
   params: { sessionId: string };
 }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const { userId } = await requireAuth(request);
@@ -36,7 +37,7 @@ export async function loader({
       `Failed to resume stream ${session.activeStreamId} for session ${params.sessionId}:`,
       err,
     );
-    return Response.json({ error: "Failed to resume stream" }, { status: 503 });
+    return privateJson({ error: "Failed to resume stream" }, { status: 503 });
   }
 
   if (resumed == null) {

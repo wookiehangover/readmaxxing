@@ -1,3 +1,4 @@
+import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import { parseHTML } from "linkedom";
 import type { Route } from "./+types/api.standard-ebooks.new-releases";
 import type { SEBook } from "~/lib/standard-ebooks";
@@ -18,13 +19,14 @@ function parseAtomFeed(xml: string): SEBook[] {
     const coverUrl = thumbnail?.getAttribute("url") ?? null;
 
     const idText = entry.querySelector("id")?.textContent?.trim() ?? "";
-    const urlPath = idText.startsWith(SE_BASE) ? idText.replace(SE_BASE, "") : idText;
+    if (!idText) return;
+    const urlPath = idText.startsWith(SE_BASE + "/") ? idText.slice(SE_BASE.length) : idText;
 
     const categories = entry.querySelectorAll("category");
     const subjects: string[] = [];
     categories.forEach((cat) => {
       const term = cat.getAttribute("term");
-      if (term) subjects.push(term);
+      if (term && !subjects.includes(term)) subjects.push(term);
     });
 
     books.push({
@@ -40,13 +42,8 @@ function parseAtomFeed(xml: string): SEBook[] {
   return books;
 }
 
-export async function loader({ request: _request }: Route.LoaderArgs) {
-  const res = await fetch(`${SE_BASE}/feeds/atom/new-releases`);
-  if (!res.ok) {
-    throw new Response(`Standard Ebooks returned ${res.status}`, {
-      status: 502,
-    });
-  }
+export async function loader({ request }: Route.LoaderArgs) {
+  const res = await fetchEbookResource(`${SE_BASE}/feeds/atom/new-releases`, request.signal);
 
   const xml = await res.text();
   const books = parseAtomFeed(xml);

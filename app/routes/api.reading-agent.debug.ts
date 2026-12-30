@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
 import {
   clearReadingArtifactsAndIngestForUser,
@@ -58,7 +59,7 @@ function serializeLatestIncrement(revision: ReadingPageIncrementRevisionRow | nu
 
 async function authorize(request: Request) {
   const session = await getSessionFromRequest(request);
-  if (!session) return Response.json({ error: "auth_required" }, { status: 401 });
+  if (!session) return privateJson({ error: "auth_required" }, { status: 401 });
   return { userId: session.userId };
 }
 
@@ -73,7 +74,7 @@ async function loadSnapshot(
     selectedModel: getSelectedDebugModel(),
   };
   if (!schema.ok) {
-    return Response.json({
+    return privateJson({
       ...base,
       lease: null,
       units: [],
@@ -90,7 +91,7 @@ async function loadSnapshot(
     getLatestReadingPageIncrementRevision(userId),
   ]);
 
-  return Response.json({
+  return privateJson({
     ...base,
     lease,
     units,
@@ -102,7 +103,7 @@ async function loadSnapshot(
 
 export async function loader({ request }: { request: Request }): Promise<Response> {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
   const access = await authorize(request);
   if (access instanceof Response) return access;
@@ -111,16 +112,19 @@ export async function loader({ request }: { request: Request }): Promise<Respons
 
 export async function action({ request }: { request: Request }): Promise<Response> {
   if (request.method !== "POST") {
-    return Response.json({ error: "method_not_allowed" }, { status: 405 });
+    return privateJson(
+      { error: "method_not_allowed" },
+      { status: 405, headers: { Allow: "GET, POST" } },
+    );
   }
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
   const access = await authorize(request);
   if (access instanceof Response) return access;
   const schema = await getReadingAgentSchemaHealth();
   if (!schema.ok) {
-    return Response.json(
+    return privateJson(
       { error: "schema_stale", schema, missingColumns: schema.missingColumns ?? [] },
       { status: 409 },
     );
@@ -130,7 +134,7 @@ export async function action({ request }: { request: Request }): Promise<Respons
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
+    return privateJson({ error: "invalid_json" }, { status: 400 });
   }
   if (isRecord(body) && body.action === "clear") {
     await clearReadingArtifactsAndIngestForUser(access.userId);
@@ -138,21 +142,21 @@ export async function action({ request }: { request: Request }): Promise<Respons
   }
   if (isRecord(body) && body.action === undefined && body.model !== undefined) {
     if (!isDebugReadingAgentModel(body.model)) {
-      return Response.json({ error: "invalid_model" }, { status: 400 });
+      return privateJson({ error: "invalid_model" }, { status: 400 });
     }
     setSelectedDebugModel(body.model);
     return loadSnapshot(access.userId, schema);
   }
 
   const payload = parseReadingAgentActionPayload(body);
-  if ("error" in payload) return Response.json({ error: payload.error }, { status: 400 });
+  if ("error" in payload) return privateJson({ error: payload.error }, { status: 400 });
   if (!gatewayConfigured()) {
-    return Response.json({ error: "gateway_not_configured" }, { status: 409 });
+    return privateJson({ error: "gateway_not_configured" }, { status: 409 });
   }
 
   if (isRecord(body) && body.model !== undefined) {
     if (!isDebugReadingAgentModel(body.model)) {
-      return Response.json({ error: "invalid_model" }, { status: 400 });
+      return privateJson({ error: "invalid_model" }, { status: 400 });
     }
     setSelectedDebugModel(body.model);
   }
