@@ -1,0 +1,43 @@
+name: Standard Ebooks
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum number of changed editions to process
+        default: "100"
+        required: true
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: read
+concurrency: standard-ebooks
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.SE_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.5"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: python -m pip install standardebooks==4.1.2
+      - run: node scripts/standard-ebooks.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SE_BLOB_READ_WRITE_TOKEN: ${{ secrets.SE_BLOB_READ_WRITE_TOKEN }}
+          SE_LIMIT: ${{ inputs.limit || '100' }}

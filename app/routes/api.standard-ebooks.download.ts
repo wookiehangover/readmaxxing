@@ -1,3 +1,4 @@
+import { getCatalog } from "~/lib/standard-ebooks-catalog.server";
 import { fetchEbookResource } from "~/lib/standard-ebooks-fetch.server";
 import type { Route } from "./+types/api.standard-ebooks.download";
 
@@ -25,14 +26,19 @@ export async function loader({ request }: Route.LoaderArgs) {
     throw new Response("Invalid path parameter", { status: 400 });
   }
 
-  const downloadUrl = deriveEpubDownloadUrl(path);
-
-  const parsed = new URL(downloadUrl);
-  if (parsed.hostname !== "standardebooks.org") {
-    throw new Response("Invalid download URL", { status: 400 });
-  }
+  const catalog = await getCatalog(request.signal);
+  const downloadUrl = catalog
+    ? catalog.find((entry) => entry.book.urlPath === path)?.epubUrl
+    : deriveEpubDownloadUrl(path);
+  if (!downloadUrl) throw new Response("Edition unavailable", { status: 404 });
 
   const res = await fetchEbookResource(downloadUrl, request.signal);
+  if (
+    res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/epub+zip"
+  ) {
+    await res.body?.cancel();
+    throw new Response("Expected an EPUB download", { status: 502 });
+  }
 
   return new Response(res.body, {
     headers: {

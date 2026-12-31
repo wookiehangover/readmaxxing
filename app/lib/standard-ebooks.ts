@@ -15,7 +15,7 @@ export interface SESearchResult {
   totalPages: number;
 }
 
-function decodeBook(value: unknown): SEBook {
+export function decodeBook(value: unknown): SEBook {
   if (!value || typeof value !== "object") throw new Error("Invalid book");
   const book = value as Record<string, unknown>;
   if (
