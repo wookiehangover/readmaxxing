@@ -15,7 +15,7 @@ import { createResumableStreamContext } from "resumable-stream";
 import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import type { Route } from "./+types/api.chat";
-import { SE_BASE, searchBooks } from "./api.standard-ebooks.search";
+import { SE_BASE, searchBooks } from "~/lib/standard-ebooks-search.server";
 import type { BookChapter } from "~/lib/epub/epub-text-extract";
 import { getOrBuildBookIndex, locateTextAnchor, searchBook } from "~/lib/orama-book-search";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
