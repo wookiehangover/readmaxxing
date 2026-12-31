@@ -2,6 +2,7 @@ import { privateJson } from "~/lib/private-json";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { getHighlightsByUserSince } from "~/lib/database/annotation/highlight";
 import { getNotebooksByUserSince } from "~/lib/database/annotation/notebook";
+import { getPageAnchorsByUserSince } from "~/lib/database/annotation/page-anchor";
 import { getBookmarksByUser } from "~/lib/database/bookmark/bookmark";
 import { getBooksByUserSince } from "~/lib/database/book/book";
 import { getPositionsByUserSince } from "~/lib/database/book/reading-position";
@@ -16,6 +17,7 @@ const SUPPORTED_ENTITY_TYPES: EntityType[] = [
   "position",
   "highlight",
   "bookmark",
+  "page_anchor",
   "notebook",
   "chat_session",
   "chat_message",
@@ -149,6 +151,17 @@ export async function loader({ request }: { request: Request }) {
           cursorTimestampsByEntity.bookmark,
         );
         appendBatch(changes, "bookmark", bookmarks, limit, "updatedAt", (bookmark) => bookmark.id);
+        break;
+      }
+
+      case "page_anchor": {
+        const anchors = await getPageAnchorsByUserSince(
+          userId,
+          cursorTimestampsByEntity.page_anchor,
+          queryLimit,
+          cursorIdsByEntity.page_anchor,
+        );
+        appendBatch(changes, "page_anchor", anchors, limit, "updatedAt", (anchor) => anchor.id);
         break;
       }
 

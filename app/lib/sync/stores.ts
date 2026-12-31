@@ -8,6 +8,8 @@ let _remotePositionStore: UseStore | null = null;
 let _readingHistoryStore: UseStore | null = null;
 let _highlightStore: UseStore | null = null;
 let _bookmarkStore: UseStore | null = null;
+let _pageAnchorStore: UseStore | null = null;
+let _pagePhotoStore: UseStore | null = null;
 let _notebookStore: UseStore | null = null;
 let _chatSessionStore: UseStore | null = null;
 let _activeSessionStore: UseStore | null = null;
@@ -51,6 +53,16 @@ export function getHighlightStore(): UseStore {
 export function getBookmarkStore(): UseStore {
   if (!_bookmarkStore) _bookmarkStore = createStore("ebook-reader-bookmarks", "bookmarks");
   return _bookmarkStore;
+}
+
+export function getPageAnchorStore(): UseStore {
+  if (!_pageAnchorStore) _pageAnchorStore = createStore("ebook-reader-page-anchors", "anchors");
+  return _pageAnchorStore;
+}
+
+export function getPagePhotoStore(): UseStore {
+  if (!_pagePhotoStore) _pagePhotoStore = createStore("ebook-reader-page-photos", "photos");
+  return _pagePhotoStore;
 }
 
 export function getNotebookStore(): UseStore {

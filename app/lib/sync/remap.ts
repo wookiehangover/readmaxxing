@@ -4,6 +4,8 @@ import {
   getChapterUploadCacheStore,
   remapChapterUploadCache,
 } from "~/lib/stores/chapter-upload-cache-store";
+import type { PageAnchor } from "~/lib/page-anchors/page-anchor-types";
+import { recordChange } from "./change-log";
 import { isWellFormedEntry } from "./idb-entry";
 import { appendOnlyMerge, lwwMerge } from "./merge";
 import {
@@ -14,6 +16,7 @@ import {
   getChatSessionStore,
   getHighlightStore,
   getNotebookStore,
+  getPageAnchorStore,
   getPositionStore,
 } from "./stores";
 
@@ -27,6 +30,7 @@ export interface RemapStores {
   readonly chatSessionStore: UseStore;
   readonly activeSessionStore: UseStore;
   readonly chapterUploadCacheStore?: UseStore;
+  readonly pageAnchorStore?: UseStore;
 }
 
 let _defaults: RemapStores | null = null;
@@ -42,6 +46,7 @@ function getDefaultStores(): RemapStores {
       chatSessionStore: getChatSessionStore(),
       activeSessionStore: getActiveSessionStore(),
       chapterUploadCacheStore: getChapterUploadCacheStore(),
+      pageAnchorStore: getPageAnchorStore(),
     };
   }
   return _defaults;
@@ -97,6 +102,7 @@ export async function remapBookId(
     chatSessionStore,
     activeSessionStore,
     chapterUploadCacheStore,
+    pageAnchorStore,
   } = stores;
 
   const fromData = await get<ArrayBuffer>(fromId, bookDataStore);
@@ -145,6 +151,23 @@ export async function remapBookId(
     const newId = bookmarkId.replace(`bookmark:${fromId}:`, `bookmark:${toId}:`);
     await del(bookmarkId, bookmarkStore);
     await set(newId, { ...bookmark, id: newId, bookId: toId }, bookmarkStore);
+  }
+
+  if (pageAnchorStore) {
+    for (const entry of await entries<string, PageAnchor>(pageAnchorStore)) {
+      if (!isWellFormedEntry(entry)) continue;
+      const [id, anchor] = entry as [string, PageAnchor];
+      if (anchor?.bookId !== fromId) continue;
+      const moved = { ...anchor, bookId: toId, updatedAt: Date.now() };
+      await set(id, moved, pageAnchorStore);
+      await recordChange({
+        entity: "page_anchor",
+        entityId: id,
+        operation: moved.deletedAt === undefined ? "put" : "delete",
+        data: moved,
+        timestamp: moved.updatedAt,
+      });
+    }
   }
 
   const fromSessions = await get<ChatSessionLike[]>(fromId, chatSessionStore);

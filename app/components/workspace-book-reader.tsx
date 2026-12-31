@@ -226,6 +226,7 @@ function WorkspaceBookReaderInner({
     currentChapterLabel,
     currentPage,
     totalPages,
+    bookPosition,
     loadError,
     navigateToCfi,
     navigateToTocHref,
@@ -267,7 +268,7 @@ function WorkspaceBookReaderInner({
     bookRef,
     renditionRef,
   });
-  useReadingLocation(book.id, currentChapterLabel, currentPage, totalPages);
+  useReadingLocation(book.id, currentChapterLabel, currentPage, totalPages, bookPosition);
   preferenceNavigationRef.current = { markNavigationInProgress, navigationInProgressRef };
 
   const getCurrentPosition = useCallback(() => latestCfiRef.current, [latestCfiRef]);

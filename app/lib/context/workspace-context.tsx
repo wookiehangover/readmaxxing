@@ -20,10 +20,16 @@ export interface BookCluster {
   readonly notebookPanelId?: string;
 }
 
+export interface BookPositionRange {
+  readonly start: number;
+  readonly end: number;
+}
+
 export interface ReadingLocation {
   readonly chapterLabel: string | null;
   readonly currentPage: number | null;
   readonly totalPages: number | null;
+  readonly position?: BookPositionRange | null;
 }
 
 export interface WorkspaceContextValue {
@@ -140,7 +146,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (
       current?.chapterLabel === location.chapterLabel &&
       current.currentPage === location.currentPage &&
-      current.totalPages === location.totalPages
+      current.totalPages === location.totalPages &&
+      current.position?.start === location.position?.start &&
+      current.position?.end === location.position?.end
     ) {
       return;
     }

@@ -32,7 +32,7 @@ vi.mock("~/lib/database/chat/chat-session", () => ({
 vi.mock("~/lib/database/settings/user-settings", () => ({ upsertSettings: vi.fn() }));
 vi.mock("~/lib/database/user/user", () => ({ upsertUser: vi.fn() }));
 
-import { processEntry } from "~/routes/api.sync.push";
+import { processEntry } from "~/lib/sync/push-entry.server";
 import {
   upsertBook,
   findBookByUserAndHash,

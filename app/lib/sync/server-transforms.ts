@@ -1,3 +1,5 @@
+import type { PageAnchor } from "~/lib/page-anchors/page-anchor-types";
+
 export interface LocalChatSession {
   id: string;
   bookId: string;
@@ -86,6 +88,21 @@ export function serverBookmarkToLocal(record: Record<string, unknown>): Record<s
     displayPage: (record.displayPage as number) ?? undefined,
     createdAt: toTimestamp(record.createdAt),
     updatedAt: toTimestamp(record.updatedAt ?? record.createdAt),
+    deletedAt: toOptionalTimestamp(record.deletedAt),
+  };
+}
+
+export function serverPageAnchorToLocal(record: Record<string, unknown>): PageAnchor {
+  return {
+    id: record.id as string,
+    bookId: record.bookId as string,
+    kind: record.kind as PageAnchor["kind"],
+    target: record.target as string,
+    position: record.position as number,
+    printedPage: (record.printedPage as number) ?? undefined,
+    text: (record.text as string) ?? undefined,
+    createdAt: toTimestamp(record.createdAt),
+    updatedAt: toTimestamp(record.updatedAt),
     deletedAt: toOptionalTimestamp(record.deletedAt),
   };
 }

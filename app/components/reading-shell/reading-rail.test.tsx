@@ -38,6 +38,7 @@ const themis = vi.hoisted(() => {
     createdAt: 1,
     updatedAt: 1,
   };
+  const noPageAnchors: never[] = [];
   return {
     books,
     store: {
@@ -52,6 +53,9 @@ const themis = vi.hoisted(() => {
           useValue: () => ({ content: { type: "doc", content: [] } }),
         },
         selectAnnotationsLoaded: { useValue: () => true },
+      },
+      pageAnchorsSelectors: {
+        selectPageAnchorsByBook: { useValue: () => noPageAnchors },
       },
       chatSessionsSelectors: {
         selectActiveSessionByBook: { useValue: () => activeSession },
@@ -80,6 +84,7 @@ const workspace = vi.hoisted(() => ({
   navigateInCluster: vi.fn(),
 }));
 
+vi.mock("~/components/page-photos/add-photos", () => ({ AddPhotos: () => null }));
 vi.mock("~/lib/context/workspace-context", () => ({
   useWorkspace: () => workspace,
   useOptionalWorkspace: () => workspace,

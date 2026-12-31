@@ -1,6 +1,8 @@
 import { get, set } from "idb-keyval";
 import { DEMO_BOOK_ID, DEMO_CHAT_SESSION } from "./demo-content";
 import type { BookMeta } from "~/lib/stores/book-store";
+import { hasPhoto, type PageAnchor } from "~/lib/page-anchors/page-anchor-types";
+import { PageAnchorService } from "~/lib/stores/page-anchor-store";
 import type { ChatSession } from "~/lib/stores/chat-store";
 import type { PositionRecord } from "~/lib/stores/position-store";
 import { ensureBookChaptersUploaded } from "~/lib/sync/book-chapter-uploads";
@@ -12,6 +14,7 @@ import {
   getBookStore,
   getChatSessionStore,
   getNotebookStore,
+  getPageAnchorStore,
   getPositionStore,
 } from "~/lib/sync/stores";
 import type { ChangeEntry, SyncPushResponse } from "~/lib/sync/types";
@@ -22,6 +25,7 @@ interface DemoSnapshot {
   position: PositionRecord | undefined;
   notebook: Record<string, unknown> | undefined;
   sessions: ChatSession[];
+  pageAnchors: PageAnchor[];
   activeSessionId: string | undefined;
 }
 
@@ -36,18 +40,20 @@ export async function hasUnadoptedDemoBook(): Promise<boolean> {
 }
 
 async function readSnapshot(bookId: string): Promise<DemoSnapshot> {
-  const [book, data, position, notebook, sessions, activeSessionId] = await Promise.all([
-    get<BookMeta>(bookId, getBookStore()),
-    get<ArrayBuffer>(bookId, getBookDataStore()),
-    get<PositionRecord>(bookId, getPositionStore()),
-    get<Record<string, unknown>>(bookId, getNotebookStore()),
-    get<ChatSession[]>(bookId, getChatSessionStore()),
-    get<string>(bookId, getActiveSessionStore()),
-  ]);
+  const [book, data, position, notebook, sessions, activeSessionId, pageAnchors] =
+    await Promise.all([
+      get<BookMeta>(bookId, getBookStore()),
+      get<ArrayBuffer>(bookId, getBookDataStore()),
+      get<PositionRecord>(bookId, getPositionStore()),
+      get<Record<string, unknown>>(bookId, getNotebookStore()),
+      get<ChatSession[]>(bookId, getChatSessionStore()),
+      get<string>(bookId, getActiveSessionStore()),
+      PageAnchorService.getByBook(bookId),
+    ]);
   if (!book || !data || !sessions?.length) {
     throw new Error("The demo library is incomplete. Reload the page and try again.");
   }
-  return { book, data, position, notebook, sessions, activeSessionId };
+  return { book, data, position, notebook, sessions, activeSessionId, pageAnchors };
 }
 
 function createAdoptedSnapshot(snapshot: DemoSnapshot, bookId: string): DemoSnapshot {
@@ -74,6 +80,9 @@ function createAdoptedSnapshot(snapshot: DemoSnapshot, bookId: string): DemoSnap
       ...(session.id === demo?.id ? { updatedAt: Date.now() } : {}),
     })),
     activeSessionId,
+    pageAnchors: snapshot.pageAnchors
+      .filter((anchor) => !hasPhoto(anchor))
+      .map((anchor) => ({ ...anchor, id: crypto.randomUUID(), bookId })),
   };
 }
 
@@ -87,6 +96,9 @@ async function writeSnapshot(bookId: string, snapshot: DemoSnapshot): Promise<vo
   if (snapshot.notebook) writes.push(set(bookId, snapshot.notebook, getNotebookStore()));
   if (snapshot.activeSessionId) {
     writes.push(set(bookId, snapshot.activeSessionId, getActiveSessionStore()));
+  }
+  for (const anchor of snapshot.pageAnchors) {
+    writes.push(set(anchor.id, anchor, getPageAnchorStore()));
   }
   await Promise.all(writes);
 }
@@ -136,6 +148,17 @@ async function recordSnapshot(bookId: string, snapshot: DemoSnapshot): Promise<C
         operation: "put",
         data: metadata,
         timestamp: session.updatedAt,
+      }),
+    );
+  }
+  for (const anchor of snapshot.pageAnchors) {
+    entries.push(
+      await recordChange({
+        entity: "page_anchor",
+        entityId: anchor.id,
+        operation: "put",
+        data: { ...anchor, bookId },
+        timestamp: anchor.updatedAt,
       }),
     );
   }

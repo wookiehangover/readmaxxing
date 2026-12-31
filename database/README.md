@@ -57,3 +57,4 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA readmax
 | 013 | `013-magic-links.sql`                          | Add `readmax.magic_link` for timeboxed login links.                                                                                   | Safe to re-run.                     |
 | 015 | `015-reading-artifacts.sql`                    | Add deduplicated ingest units, current reading artifacts, and wiki-style artifact revisions.                                          | Safe to re-run.                     |
 | 016 | `016-reading-ingest-queue.sql`                 | Add due/retry fields, one per-user ReadingScribe lease, and per-unit token usage records.                                             | Apply after 015; safe to re-run.    |
+| 022 | `022-page-anchors.sql`                         | Add `page_anchor` for printed page numbers and page photos.                                                                           | Safe to re-run.                     |

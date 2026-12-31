@@ -7,6 +7,7 @@ import { bookmarksSaga } from "~/lib/themis/bookmarks/bookmarks-sagas";
 import { booksSaga } from "~/lib/themis/books/books-sagas";
 import { hydrateBooks } from "~/lib/themis/books/books-slice";
 import { chatSessionsSaga } from "~/lib/themis/chat-sessions/chat-sessions-sagas";
+import { pageAnchorsSaga } from "~/lib/themis/page-anchors/page-anchors-sagas";
 import { readingPositionsSaga } from "~/lib/themis/reading-positions/reading-positions-sagas";
 // eslint-disable-next-line themis/react-forbidden-component-import
 import { createReviewsSaga } from "~/lib/themis/reviews/sagas/reviews-saga";
@@ -31,6 +32,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const cancelBookmarksSaga = store.runSaga(bookmarksSaga);
     const cancelBooksSaga = store.runSaga(booksSaga);
     const cancelChatSessionsSaga = store.runSaga(chatSessionsSaga);
+    const cancelPageAnchorsSaga = store.runSaga(pageAnchorsSaga);
     const cancelReadingPositionsSaga = store.runSaga(readingPositionsSaga);
     const cancelReadingRailSaga = store.runSaga(readingRailSaga);
     const cancelReviewsSaga = store.runSaga(createReviewsSaga(store));
@@ -45,6 +47,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       cancelReviewsSaga();
       cancelReadingRailSaga();
       cancelReadingPositionsSaga();
+      cancelPageAnchorsSaga();
       cancelChatSessionsSaga();
       cancelBooksSaga();
       cancelBookmarksSaga();

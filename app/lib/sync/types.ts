@@ -2,6 +2,7 @@ export type EntityType =
   | "book"
   | "highlight"
   | "bookmark"
+  | "page_anchor"
   | "notebook"
   | "chat_session"
   | "chat_message"
@@ -60,6 +61,7 @@ export const ENTITY_MERGE_STRATEGIES: Record<EntityType, MergeStrategy> = {
   book: "lww",
   highlight: "set_union",
   bookmark: "set_union",
+  page_anchor: "lww",
   notebook: "lww",
   chat_session: "lww",
   chat_message: "append_only",

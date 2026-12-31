@@ -8,6 +8,7 @@ export const SYNCABLE_ENTITIES: EntityType[] = [
   "position",
   "highlight",
   "bookmark",
+  "page_anchor",
   "notebook",
   "chat_session",
   "chat_message",

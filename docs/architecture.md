@@ -42,7 +42,7 @@ PDFs render via pdfjs (`app/lib/pdf/`, `app/components/workspace-pdf-reader.tsx`
 
 ## Sync
 
-Synced entity types (`app/lib/sync/types.ts`): `book`, `highlight`, `bookmark`, `notebook`, `chat_session`, `chat_message`, `position`, `settings`. (Reading history is local-only.)
+Synced entity types (`app/lib/sync/types.ts`): `book`, `highlight`, `bookmark`, `notebook`, `chat_session`, `chat_message`, `position`, `settings`, `page_anchor`. (Reading history is local-only.)
 
 - **Engine**: `makeSyncEngine()` (`app/lib/sync/sync-engine.ts`) is a factory returning a `SyncEngine` (`pushChanges`/`pullChanges`/`startSync`/`stopSync`/`triggerPush`/`triggerPull`/`reloadBookFiles`). `startSync()` does an immediate pull, then runs periodic push (30s) and pull (60s) intervals; `runCycle` serializes/normalizes errors and surfaces `onSyncStart`/`onSyncEnd`/`onSyncError`/`onAuthExpired`. `app/lib/sync/use-sync.ts` is the React wiring: it owns the engine instance and triggers immediate push+pull on window `focus`, push on `online`, blocks pushes while `offline`, and listens for the `sync:push-needed` event.
 - **Change tracking**: service mutations call `recordChange()` (`app/lib/sync/change-log.ts`) which appends to a changelog IDB store. Changes are batched and pushed on an interval or immediately on `sync:push-needed`. Chat message **bodies are not recorded** — the server persists them while streaming `/api/chat`.
@@ -70,6 +70,14 @@ Outline, character-sheet, and story-so-far artifacts are server-authoritative Po
 ## Notebooks
 
 Per-book rich-text notes edited with TipTap (`app/components/tiptap-editor.tsx`, `workspace-notebook.tsx`), stored as `JSONContent` in the notebook IDB store and synced LWW as `notebook`. Chat tools (`append_to_notes`, `edit_notes`) write through to IDB and dispatch a sync event; see `NotebookEditorCallbacks.seedLastContent` for the cursor-preservation handshake.
+
+## Physical books
+
+A page anchor (`app/lib/page-anchors/`) ties a place in a book to a printed page number, a photo, or both.
+
+- Photos: `use-photo-import.ts` downsizes each photo, posts it to `/api/page-photos/read` for transcription, matches the text against the local book file, and shows a review dialog. Saving creates highlights, a `pagePhoto` notebook node, and a page anchor.
+- Printed pages: `printed-pages.ts` interpolates between calibrated anchors in both directions. Positions are fractional EPUB positions (`app/lib/epub/book-position.ts`) or PDF page numbers.
+- Storage: anchors live in the `page_anchor` table and sync like other entities. Photo bytes live in IndexedDB and private blob storage behind `/api/page-photos/:id`.
 
 ## Sharing
 

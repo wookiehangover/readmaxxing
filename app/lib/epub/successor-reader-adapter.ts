@@ -23,6 +23,12 @@ import {
   type TocEntry,
 } from "@readmaxxing/epub-successor";
 import type { PublisherPageMap } from "~/lib/epub/publisher-pages";
+import {
+  BOOK_POSITION_TARGET,
+  bookPositionAt,
+  buildBookPositionMap,
+  locateBookPosition,
+} from "~/lib/epub/book-position";
 
 const POSITION_CACHE_KIND = "epub-successor-positions";
 const POSITION_CACHE_VERSION = 3;
@@ -234,7 +240,7 @@ function firstTextNode(root: Node): Text | null {
   return walker.nextNode() as Text | null;
 }
 
-function rangesAtTextSpans(
+export function rangesAtTextSpans(
   document: Document,
   root: Node,
   spans: ReadonlyArray<readonly [number, number]>,
@@ -448,6 +454,8 @@ export class SuccessorRenditionAdapter {
     if (target === undefined) return this.navigator.display({ spineIndex: 0 });
     if (typeof target === "number") return this.navigator.display({ spineIndex: target });
     if (target.trim().startsWith("epubcfi(")) return this.#displayCfi(target, options);
+    const position = BOOK_POSITION_TARGET.exec(target);
+    if (position) return this.#displayPosition(Number(position[1]));
     const link = this.publication.readingOrder.find((candidate) =>
       hrefsMatch(candidate.href, target),
     );
@@ -456,6 +464,30 @@ export class SuccessorRenditionAdapter {
     if (pageMatch) return this.#displayPage(link.href, Number(pageMatch[1]));
     const fragment = target.includes("#") ? target.slice(target.indexOf("#") + 1) : undefined;
     return this.navigator.display({ href: link.href, ...(fragment ? { fragment } : {}) });
+  }
+
+  bookPosition(visibleText: string): { readonly start: number; readonly end: number } | null {
+    const relocation = this.navigator.currentRelocation;
+    if (!relocation) return null;
+    const map = buildBookPositionMap(this.positions);
+    const body = this.contentDocument?.body;
+    const length = body?.textContent?.length ?? 0;
+    let fraction = relocation.localProgression;
+    const cfi = this.#location?.start.cfi;
+    const range = body && cfi ? this.#content()?.range(cfi) : null;
+    if (body && length > 0 && range) {
+      const before = body.ownerDocument.createRange();
+      before.setStart(body, 0);
+      before.setEnd(range.startContainer, range.startOffset);
+      fraction = before.toString().length / length;
+    }
+    const start = bookPositionAt(map, relocation.spineIndex, fraction);
+    const end = bookPositionAt(
+      map,
+      relocation.spineIndex,
+      length > 0 ? fraction + visibleText.length / length : fraction,
+    );
+    return start === null || end === null ? null : { start, end };
   }
 
   next() {
@@ -543,6 +575,21 @@ export class SuccessorRenditionAdapter {
       throw new RangeError("CFI does not identify a publication spine item");
     }
     return this.navigator.display({ spineIndex, cfi, ...options });
+  }
+
+  async #displayPosition(position: number): Promise<Relocation> {
+    const place = locateBookPosition(buildBookPositionMap(this.positions), position);
+    if (!place) throw new RangeError("Publication has no positions");
+    const { spineIndex, fraction } = place;
+    const relocation = await this.navigator.display({ spineIndex, localProgression: fraction });
+    const document = this.contentDocument;
+    if (!document?.body || this.navigator.currentRelocation?.spineIndex !== spineIndex)
+      return relocation;
+    const offset = Math.floor((document.body.textContent?.length ?? 0) * fraction);
+    const [range] = rangesAtTextSpans(document, document.body, [[offset, offset + 1]]);
+    if (!range) return relocation;
+    const cfi = generateCfi(range, sectionMetadata(this.publication, spineIndex));
+    return this.navigator.display({ spineIndex, cfi });
   }
 
   async #displayPage(href: PublicationPath, page: number): Promise<Relocation> {

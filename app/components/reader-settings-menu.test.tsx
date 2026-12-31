@@ -1,3 +1,4 @@
+vi.mock("~/components/page-photos/add-photos", () => ({ AddPhotos: () => null }));
 vi.mock("~/lib/themis/provider", () => ({ useAppStore: () => railStore }));
 import { createAppStore } from "~/lib/themis/store";
 import type { ReadingRailTab } from "~/lib/themis/reading-rail/reading-rail-types";

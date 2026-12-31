@@ -62,7 +62,7 @@ export function usePdfWorkspacePanels({
 
   useEffect(() => {
     const navigatePdf = (target: string) => {
-      const pageMatch = target.match(/^page:(\d+)$/);
+      const pageMatch = target.match(/^(?:pdf:)?page:(\d+)/);
       if (pageMatch) {
         goToPageRef.current(parseInt(pageMatch[1], 10));
         return;

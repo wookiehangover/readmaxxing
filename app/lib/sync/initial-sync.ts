@@ -9,9 +9,11 @@ import {
   getChatSessionStore,
   getHighlightStore,
   getNotebookStore,
+  getPageAnchorStore,
   getPositionStore,
   getSyncFlagsStore,
 } from "./stores";
+import type { PageAnchor } from "~/lib/page-anchors/page-anchor-types";
 import type { ChatSession } from "~/lib/stores/chat-store";
 
 const INITIAL_SYNC_KEY = "initial-sync-complete";
@@ -126,6 +128,20 @@ export async function runInitialSyncIfNeeded(): Promise<void> {
       operation: "put",
       data,
       timestamp: (rec?.updatedAt as number) ?? Date.now(),
+    });
+  }
+
+  for (const entry of await entries(getPageAnchorStore())) {
+    const tuple = safeEntry(entry);
+    if (!tuple) continue;
+    const anchor = tuple[1] as PageAnchor;
+    if (anchor.deletedAt || anchor.bookId === DEMO_BOOK_ID) continue;
+    await recordChange({
+      entity: "page_anchor",
+      entityId: anchor.id,
+      operation: "put",
+      data: anchor,
+      timestamp: anchor.updatedAt,
     });
   }
 

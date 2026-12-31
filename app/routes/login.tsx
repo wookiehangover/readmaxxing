@@ -3,6 +3,7 @@ import { redirect, useNavigate, useSearchParams } from "react-router";
 import { Loader2 } from "lucide-react";
 import type { Route } from "./+types/login";
 import { Button } from "~/components/ui/button";
+import { BookService } from "~/lib/stores/book-store";
 import { authService } from "~/lib/auth-service";
 import { registerRequested, signInRequested } from "~/lib/themis/auth-session/auth-session-slice";
 import { useAppStore } from "~/lib/themis/provider";
@@ -20,6 +21,17 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
   if (typeof err === "string") return err;
   return fallback;
+}
+
+async function pathAfterSignIn(bookId: string | null): Promise<string> {
+  if (!bookId) return "/";
+  const book = await BookService.getBookIncludingDeleted(bookId).catch(() => null);
+  if (!book) return "/";
+  if (!book.deletedAt) return `/books/${book.id}`;
+  const adopted = (await BookService.getBooks()).find(
+    ({ fileHash }) => fileHash !== undefined && fileHash === book.fileHash,
+  );
+  return adopted ? `/books/${adopted.id}` : "/";
 }
 
 export async function clientLoader() {
@@ -62,7 +74,7 @@ export default function LoginRoute() {
     setLoadingAction("register");
     try {
       await authenticateAndWait("register");
-      navigate("/", { replace: true });
+      navigate(await pathAfterSignIn(searchParams.get("book")), { replace: true });
     } catch (err: unknown) {
       if (err instanceof Response) return;
       console.error("Register failed:", err);
@@ -77,7 +89,7 @@ export default function LoginRoute() {
     setLoadingAction("signin");
     try {
       await authenticateAndWait("signin");
-      navigate("/", { replace: true });
+      navigate(await pathAfterSignIn(searchParams.get("book")), { replace: true });
     } catch (err: unknown) {
       if (err instanceof Response) return;
       console.error("Sign-in failed:", err);

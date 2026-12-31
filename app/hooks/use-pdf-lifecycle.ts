@@ -425,7 +425,7 @@ export function usePdfLifecycle(config: UsePdfLifecycleConfig): UsePdfLifecycleR
         );
       });
 
-      eventBus.on("pagerendered", () => {
+      eventBus.on("textlayerrendered", () => {
         configRef.current.onAfterRender?.();
       });
 

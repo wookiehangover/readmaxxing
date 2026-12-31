@@ -1,4 +1,5 @@
-import { get, set, entries } from "idb-keyval";
+import { del, entries, get, set } from "idb-keyval";
+import type { PageAnchor } from "~/lib/page-anchors/page-anchor-types";
 import { isFurtherAlong } from "~/lib/position-compare";
 import { removeSessionLocally } from "~/lib/stores/chat-store";
 import { isWellFormedEntry } from "./idb-entry";
@@ -11,6 +12,7 @@ import {
   serverChatSessionToLocal,
   serverHighlightToLocal,
   serverNotebookToLocal,
+  serverPageAnchorToLocal,
   serverPositionToLocal,
   toTimestamp,
   type LocalChatSession,
@@ -23,6 +25,8 @@ import {
   getChatSessionStore,
   getHighlightStore,
   getNotebookStore,
+  getPageAnchorStore,
+  getPagePhotoStore,
   getRemotePositionStore,
 } from "./stores";
 import type { EntityType } from "./types";
@@ -50,6 +54,7 @@ export async function mergeBookRecord(record: Record<string, unknown>): Promise<
             "position",
             "highlight",
             "bookmark",
+            "page_anchor",
             "notebook",
             "chat_session",
           ] as const) {
@@ -173,6 +178,15 @@ export async function mergeBookmarkRecord(record: Record<string, unknown>): Prom
   }
 }
 
+async function mergePageAnchorRecord(record: Record<string, unknown>): Promise<void> {
+  const store = getPageAnchorStore();
+  const remote = serverPageAnchorToLocal(record);
+  const local = await get<PageAnchor>(remote.id, store);
+  if (local && lwwMerge(local, remote) === local) return;
+  await set(remote.id, remote, store);
+  if (remote.deletedAt !== undefined) await del(remote.id, getPagePhotoStore());
+}
+
 async function mergeNotebookRecord(record: Record<string, unknown>): Promise<void> {
   const store = getNotebookStore();
   const remoteRecord = serverNotebookToLocal(record);
@@ -277,6 +291,7 @@ export const ENTITY_MERGERS: Partial<
   position: mergePositionRecord,
   highlight: mergeHighlightRecord,
   bookmark: mergeBookmarkRecord,
+  page_anchor: mergePageAnchorRecord,
   notebook: mergeNotebookRecord,
   chat_session: mergeChatSessionRecord,
   chat_message: mergeChatMessageRecord,
