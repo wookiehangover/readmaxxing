@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
 import { getReadingAgentSchemaHealth } from "~/lib/database/reading-artifact/reading-artifact";
 import {
@@ -8,29 +9,32 @@ import {
 
 export async function action({ request }: { request: Request }): Promise<Response> {
   if (request.method !== "POST") {
-    return Response.json({ error: "method_not_allowed" }, { status: 405 });
+    return privateJson(
+      { error: "method_not_allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const session = await getSessionFromRequest(request);
-  if (!session) return Response.json({ error: "auth_required" }, { status: 401 });
+  if (!session) return privateJson({ error: "auth_required" }, { status: 401 });
 
   if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
-    return Response.json({ error: "gateway_not_configured" }, { status: 409 });
+    return privateJson({ error: "gateway_not_configured" }, { status: 409 });
   }
 
   const schema = await getReadingAgentSchemaHealth();
   if (!schema.ok) {
-    return Response.json(
+    return privateJson(
       { error: "schema_stale", missingColumns: schema.missingColumns ?? [] },
       { status: 409 },
     );
   }
 
   const payload = await parseActionPayload(request);
-  if ("error" in payload) return Response.json({ error: payload.error }, { status: 400 });
+  if ("error" in payload) return privateJson({ error: payload.error }, { status: 400 });
 
   return executeReadingAgentAction(session.userId, payload);
 }

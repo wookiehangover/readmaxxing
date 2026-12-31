@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { createHash } from "node:crypto";
 import { redirect } from "react-router";
 import type { Route } from "./+types/api.auth.magic-link.consume";
@@ -23,7 +24,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
   const session = await createSession(magicLink.userId, expiresAt);
   if (!session) {
-    return Response.json({ error: "Failed to create session" }, { status: 500 });
+    return privateJson({ error: "Failed to create session" }, { status: 500 });
   }
 
   const headers = new Headers();

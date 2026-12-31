@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import type { RegistrationResponseJSON } from "@simplewebauthn/server";
 import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { getRpId, getRpOrigin } from "~/lib/auth-config";
@@ -7,11 +8,14 @@ import { savePasskey } from "~/lib/database/auth/passkey";
 
 export async function action({ request }: { request: Request }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
   const session = await requireAuth(request);
@@ -20,7 +24,7 @@ export async function action({ request }: { request: Request }) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   if (
@@ -33,7 +37,7 @@ export async function action({ request }: { request: Request }) {
     typeof body.response !== "object" ||
     body.response === null
   ) {
-    return Response.json(
+    return privateJson(
       { error: "challengeId must be a non-empty string and response must be an object" },
       { status: 400 },
     );
@@ -50,7 +54,7 @@ export async function action({ request }: { request: Request }) {
   };
 
   if (clientUserId !== undefined && clientUserId !== session.userId) {
-    return Response.json({ error: "User does not match session" }, { status: 403 });
+    return privateJson({ error: "User does not match session" }, { status: 403 });
   }
 
   const challengeRow = await getChallenge(challengeId);
@@ -59,7 +63,7 @@ export async function action({ request }: { request: Request }) {
     challengeRow.type !== "registration" ||
     challengeRow.userId !== session.userId
   ) {
-    return Response.json({ error: "Challenge not found or expired" }, { status: 400 });
+    return privateJson({ error: "Challenge not found or expired" }, { status: 400 });
   }
 
   await deleteChallenge(challengeId);
@@ -73,11 +77,11 @@ export async function action({ request }: { request: Request }) {
       expectedRPID: getRpId(),
     });
   } catch (error) {
-    return Response.json({ error: "Verification failed", detail: String(error) }, { status: 400 });
+    return privateJson({ error: "Verification failed", detail: String(error) }, { status: 400 });
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    return Response.json({ error: "Registration not verified" }, { status: 400 });
+    return privateJson({ error: "Registration not verified" }, { status: 400 });
   }
 
   const { credential } = verification.registrationInfo;
@@ -92,5 +96,5 @@ export async function action({ request }: { request: Request }) {
     transports: credential.transports?.join(",") ?? null,
   });
 
-  return Response.json({ verified: true });
+  return privateJson({ verified: true });
 }

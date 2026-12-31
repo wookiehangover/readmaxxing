@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import {
   deletePasskeyIfNotLast,
@@ -17,35 +18,38 @@ async function getOwnedPasskey(id: string, userId: string) {
 
 export async function action({ request, params }: ActionArgs) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   if (request.method !== "PATCH" && request.method !== "DELETE") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "PATCH, DELETE" } },
+    );
   }
 
   const { userId } = await requireAuth(request);
   const passkey = await getOwnedPasskey(params.id, userId);
   if (!passkey) {
-    return Response.json({ error: "Passkey not found" }, { status: 404 });
+    return privateJson({ error: "Passkey not found" }, { status: 404 });
   }
 
   if (request.method === "DELETE") {
     const result = await deletePasskeyIfNotLast(passkey.id, userId);
     if (result === "last_passkey") {
-      return Response.json({ error: "Cannot remove the last passkey" }, { status: 400 });
+      return privateJson({ error: "Cannot remove the last passkey" }, { status: 400 });
     }
     if (result === "not_found") {
-      return Response.json({ error: "Passkey not found" }, { status: 404 });
+      return privateJson({ error: "Passkey not found" }, { status: 404 });
     }
-    return Response.json({ ok: true });
+    return privateJson({ ok: true });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   if (
@@ -54,11 +58,11 @@ export async function action({ request, params }: ActionArgs) {
     !("name" in body) ||
     (typeof body.name !== "string" && body.name !== null)
   ) {
-    return Response.json({ error: "name must be a string or null" }, { status: 400 });
+    return privateJson({ error: "name must be a string or null" }, { status: 400 });
   }
 
   const updated = await updatePasskeyName(passkey.id, userId, body.name);
   return updated
-    ? Response.json({ ok: true })
-    : Response.json({ error: "Passkey not found" }, { status: 404 });
+    ? privateJson({ ok: true })
+    : privateJson({ error: "Passkey not found" }, { status: 404 });
 }

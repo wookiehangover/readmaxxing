@@ -1,3 +1,4 @@
+import { privateJson, readJsonObject } from "~/lib/private-json";
 import {
   streamText,
   convertToModelMessages,
@@ -14,7 +15,7 @@ import { createResumableStreamContext } from "resumable-stream";
 import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import type { Route } from "./+types/api.chat";
-import { SE_BASE, parseSearchHtml } from "./api.standard-ebooks.search";
+import { SE_BASE, searchBooks } from "~/lib/standard-ebooks-search.server";
 import type { BookChapter } from "~/lib/epub/epub-text-extract";
 import { getOrBuildBookIndex, locateTextAnchor, searchBook } from "~/lib/orama-book-search";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
@@ -274,30 +275,28 @@ async function withRetries<T>(
 
 export async function action({ request }: Route.ActionArgs) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const authSession = await getSessionFromRequest(request);
   if (!authSession) {
-    return Response.json({ error: "auth_required" }, { status: 401 });
+    return privateJson({ error: "auth_required" }, { status: 401 });
   }
   const { userId } = authSession;
 
-  let body: ChatRequestBody;
-  try {
-    body = (await request.json()) as ChatRequestBody;
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  const body = (await readJsonObject(request)) as ChatRequestBody | null;
+  if (!body) {
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const { sessionId, bookId, bookIds, message, visibleText, currentChapterIndex, bookContexts } =
     body;
 
   if (!sessionId || typeof sessionId !== "string") {
-    return Response.json({ error: "sessionId is required" }, { status: 400 });
+    return privateJson({ error: "sessionId is required" }, { status: 400 });
   }
   if (!message || typeof message !== "object" || !message.id || message.role !== "user") {
-    return Response.json({ error: "message with role='user' is required" }, { status: 400 });
+    return privateJson({ error: "message with role='user' is required" }, { status: 400 });
   }
 
   const requestedBookIds =
@@ -307,23 +306,23 @@ export async function action({ request }: Route.ActionArgs) {
   const primaryId =
     requestedBookIds[0] ?? (typeof bookId === "string" && bookId ? bookId : undefined);
   if (!primaryId) {
-    return Response.json({ error: "bookId is required" }, { status: 400 });
+    return privateJson({ error: "bookId is required" }, { status: 400 });
   }
   const selectedBookIds = [...new Set([primaryId, ...requestedBookIds])];
 
   const primaryBook = await getBookByIdForUser(primaryId, userId);
   if (!primaryBook) {
-    return Response.json({ error: "Book not found" }, { status: 404 });
+    return privateJson({ error: "Book not found" }, { status: 404 });
   }
 
   const session = await getSessionByIdForUser(sessionId, userId);
   if (!session) {
-    return Response.json({ error: "Session not found" }, { status: 404 });
+    return privateJson({ error: "Session not found" }, { status: 404 });
   }
 
   const primaryChaptersRow = await getBookChaptersForUser(userId, primaryId);
   if (!primaryChaptersRow) {
-    return Response.json(
+    return privateJson(
       {
         error:
           "Book chapters not uploaded. Upload via POST /api/books/:bookId/chapters before starting a chat.",
@@ -332,7 +331,7 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
   if (!hasLogicalChapterShape(primaryChaptersRow.chapters)) {
-    return Response.json(
+    return privateJson(
       {
         error:
           "Book chapters cache is stale. Reopen the book to upload logical chapter ranges before starting a chat.",
@@ -945,17 +944,7 @@ export async function action({ request }: Route.ActionArgs) {
                 ),
             }),
             execute: async ({ query }) => {
-              const params = new URLSearchParams({
-                query,
-                "per-page": "6",
-                page: "1",
-              });
-              const res = await fetch(`${SE_BASE}/ebooks?${params.toString()}`);
-              if (!res.ok) {
-                return { error: `Standard Ebooks returned ${res.status}` };
-              }
-              const html = await res.text();
-              const data = parseSearchHtml(html, 1);
+              const data = await searchBooks(query, 1, request.signal);
               const books = data.books
                 .filter((b) => b.urlPath && b.title && b.urlPath.startsWith("/ebooks/"))
                 .filter((b) => b.title.toLowerCase() !== primary.title.toLowerCase())

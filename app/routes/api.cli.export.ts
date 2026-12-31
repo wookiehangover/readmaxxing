@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { getBookByIdForUser } from "~/lib/database/book/book";
 import { getNotebookMarkdownForUser } from "~/lib/database/annotation/notebook";
@@ -16,17 +17,17 @@ export async function loader({ request }: { request: Request }) {
   const bookId = params.get("bookId");
   const sessionId = params.get("sessionId");
   if (!["notes", "outline", "chat"].includes(kind ?? "")) {
-    return Response.json({ error: "kind must be notes, outline, or chat" }, { status: 400 });
+    return privateJson({ error: "kind must be notes, outline, or chat" }, { status: 400 });
   }
   if ((!bookId && !sessionId) || (sessionId && (kind !== "chat" || bookId))) {
-    return Response.json(
+    return privateJson(
       { error: "Provide bookId, or sessionId for a single chat" },
       { status: 400 },
     );
   }
   if (bookId) {
     const book = await getBookByIdForUser(bookId, userId);
-    if (!book || book.deletedAt) return Response.json({ error: "Book not found" }, { status: 404 });
+    if (!book || book.deletedAt) return privateJson({ error: "Book not found" }, { status: 404 });
   }
   let markdown: string;
   if (kind === "notes") {
@@ -39,7 +40,7 @@ export async function loader({ request }: { request: Request }) {
       ? [await getSessionByIdForUser(sessionId, userId)].filter((session) => session !== null)
       : await getSessionsByUserAndBook(userId, bookId!);
     if (sessionId && sessions.length === 0)
-      return Response.json({ error: "Chat not found" }, { status: 404 });
+      return privateJson({ error: "Chat not found" }, { status: 404 });
     const conversations: string[] = [];
     for (const session of sessions.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
       conversations.push(chatToMarkdown(session, await getMessagesBySession(session.id)));

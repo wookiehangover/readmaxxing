@@ -41,6 +41,38 @@ function installCaches(caches: Record<string, MockCache>) {
 }
 
 describe("evictCachedCover", () => {
+  it.each([
+    ["/covers/a%2Fb/image", "a/b", true],
+    ["/covers/a+b/image", "a+b", true],
+    ["/covers/a+b/image", "a b", false],
+    ["/covers/a%20b/image", "a b", true],
+    ["/covers/%E6%9B%B8/image", "書", true],
+    ["/covers/a%252Fb/image", "a/b", false],
+    ["/covers/%ZZ/book/image", "book", true],
+    ["/book/covers/other/image", "book", false],
+    ["/covers/other/image?id=book", "book", false],
+    ["/mycovers/book/image", "book", false],
+  ] as const)("checks public path %s for %s", async (path, id, remove) => {
+    const url = "https://reader.test" + path;
+    const cache = makeCache([url]);
+    installCaches({ "covers-public": cache });
+    await evictCachedCover(id);
+    expect(cache.deletedUrls).toEqual(remove ? [url] : []);
+  });
+  it.each([
+    ["download?type=cover&bookId=a%2Fb", true],
+    ["download?type=cover&bookId=a%252Fb", false],
+    ["download?bookId=a%2Fb", false],
+    ["download?type=cover", false],
+    ["upload?type=cover&bookId=a%2Fb", false],
+  ] as const)("checks proxy request %s", async (path, remove) => {
+    const url = "https://reader.test/api/sync/files/" + path;
+    const cache = makeCache([url]);
+    installCaches({ "covers-proxy": cache });
+    await evictCachedCover("a/b");
+    expect(cache.deletedUrls).toEqual(remove ? [url] : []);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

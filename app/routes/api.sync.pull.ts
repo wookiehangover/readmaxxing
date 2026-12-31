@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { getHighlightsByUserSince } from "~/lib/database/annotation/highlight";
 import { getNotebooksByUserSince } from "~/lib/database/annotation/notebook";
@@ -29,7 +30,7 @@ const MAX_PULL_LIMIT = 1000;
 function parseLimit(value: string | null): number {
   if (!value) return DEFAULT_PULL_LIMIT;
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) return DEFAULT_PULL_LIMIT;
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) return DEFAULT_PULL_LIMIT;
   return Math.min(parsed, MAX_PULL_LIMIT);
 }
 
@@ -59,7 +60,7 @@ function appendBatch<T extends { updatedAt?: Date; createdAt?: Date; cursorTimes
 
 export async function loader({ request }: { request: Request }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const { userId } = await requireAuth(request);
@@ -77,7 +78,7 @@ export async function loader({ request }: { request: Request }) {
     error: cursorsError,
   } = parseCursorsParam(cursorsParam);
   if (cursorsError) {
-    return Response.json({ error: cursorsError }, { status: 400 });
+    return privateJson({ error: cursorsError }, { status: 400 });
   }
 
   const requestedTypes: EntityType[] = entityTypeParam
@@ -229,5 +230,5 @@ export async function loader({ request }: { request: Request }) {
     serverTimestamp: new Date().toISOString(),
   };
 
-  return Response.json(response);
+  return privateJson(response);
 }

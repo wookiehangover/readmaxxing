@@ -7,9 +7,9 @@ Decisions that used to live in code comments. One file per area. Add new decisio
 | [0001](0001-sync.md)       | Sync                  | 76        |
 | [0002](0002-storage.md)    | Local storage         | 19        |
 | [0003](0003-auth.md)       | Authentication        | 17        |
-| [0004](0004-epub.md)       | EPUB rendering        | 55        |
+| [0004](0004-epub.md)       | EPUB rendering        | 56        |
 | [0005](0005-pdf.md)        | PDF rendering         | 14        |
-| [0006](0006-reader-ui.md)  | Reader and library UI | 49        |
+| [0006](0006-reader-ui.md)  | Reader and library UI | 51        |
 | [0007](0007-workspace.md)  | Workspace             | 8         |
 | [0008](0008-chat.md)       | Chat                  | 42        |
 | [0009](0009-notebook.md)   | Notebook              | 24        |

@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { gateway } from "@ai-sdk/gateway";
 import { generateText } from "ai";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
@@ -21,7 +22,7 @@ function parseRequestBody(value: unknown): ChapterQuestionsRequest | null {
     typeof bookId !== "string" ||
     bookId.trim().length === 0 ||
     typeof chapterIndex !== "number" ||
-    !Number.isInteger(chapterIndex) ||
+    !Number.isSafeInteger(chapterIndex) ||
     chapterIndex < 0
   ) {
     return null;
@@ -51,24 +52,27 @@ function parseQuestions(value: string): [string, string, string] | null {
 
 export async function action({ request }: { request: Request }) {
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
   const session = await getSessionFromRequest(request);
   if (!session) {
-    return Response.json({ error: "auth_required" }, { status: 401 });
+    return privateJson({ error: "auth_required" }, { status: 401 });
   }
 
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const body = parseRequestBody(rawBody);
   if (!body) {
-    return Response.json(
+    return privateJson(
       { error: "bookId and a non-negative integer chapterIndex are required" },
       { status: 400 },
     );
@@ -76,7 +80,7 @@ export async function action({ request }: { request: Request }) {
 
   const book = await getBookByIdForUser(body.bookId, session.userId);
   if (!book) {
-    return Response.json({ error: "Book not found" }, { status: 404 });
+    return privateJson({ error: "Book not found" }, { status: 404 });
   }
 
   const stored = await getBookChaptersForUser(session.userId, body.bookId);
@@ -87,10 +91,10 @@ export async function action({ request }: { request: Request }) {
     : undefined;
 
   if (!chapter || !isRecord(chapter)) {
-    return Response.json({ error: "Chapter not found" }, { status: 404 });
+    return privateJson({ error: "Chapter not found" }, { status: 404 });
   }
   if (typeof chapter.text !== "string" || chapter.text.trim().length === 0) {
-    return Response.json({ error: "Chapter text is missing" }, { status: 400 });
+    return privateJson({ error: "Chapter text is missing" }, { status: 400 });
   }
 
   const chapterTitle =
@@ -109,8 +113,8 @@ export async function action({ request }: { request: Request }) {
 
   const questions = parseQuestions(text);
   if (!questions) {
-    return Response.json({ error: "Invalid model response" }, { status: 502 });
+    return privateJson({ error: "Invalid model response" }, { status: 502 });
   }
 
-  return Response.json(questions);
+  return privateJson(questions);
 }

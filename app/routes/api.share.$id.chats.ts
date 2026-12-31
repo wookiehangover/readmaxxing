@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { getMessagesBySessions, getSessionsByUserAndBook } from "~/lib/database/chat/chat-session";
 import { getShareLink, type ShareLinkRow } from "~/lib/database/share/share-link";
 
@@ -17,28 +18,28 @@ function isExhausted(shareLink: ShareLinkRow): boolean {
 async function validateSharedChatsLink(id: string): Promise<ValidationResult> {
   const shareLink = await getShareLink(id);
   if (!shareLink)
-    return { response: Response.json({ error: "Share link not found" }, { status: 404 }) };
+    return { response: privateJson({ error: "Share link not found" }, { status: 404 }) };
   if (isExpired(shareLink)) {
-    return { response: Response.json({ error: "Share link expired" }, { status: 410 }) };
+    return { response: privateJson({ error: "Share link expired" }, { status: 410 }) };
   }
   if (isExhausted(shareLink)) {
-    return { response: Response.json({ error: "Share link exhausted" }, { status: 410 }) };
+    return { response: privateJson({ error: "Share link exhausted" }, { status: 410 }) };
   }
   if (!shareLink.shareChats) {
-    return { response: Response.json({ error: "Shared chats are disabled" }, { status: 403 }) };
+    return { response: privateJson({ error: "Shared chats are disabled" }, { status: 403 }) };
   }
   return { shareLink };
 }
 
 export async function loader({ params }: { params: { id: string } }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const validation = await validateSharedChatsLink(params.id);
   if (validation.response) return validation.response;
   const shareLink = validation.shareLink;
-  if (!shareLink) return Response.json({ error: "Share link not found" }, { status: 404 });
+  if (!shareLink) return privateJson({ error: "Share link not found" }, { status: 404 });
 
   const sessions = await getSessionsByUserAndBook(shareLink.userId, shareLink.bookId);
   const messages = await getMessagesBySessions(sessions.map((session) => session.id));
@@ -60,5 +61,5 @@ export async function loader({ params }: { params: { id: string } }) {
     })),
   }));
 
-  return Response.json({ sessions: sessionsWithMessages });
+  return privateJson({ sessions: sessionsWithMessages });
 }

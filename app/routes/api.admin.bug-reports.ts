@@ -1,3 +1,4 @@
+import { privateJson, readJsonObject } from "~/lib/private-json";
 import { requireAdminToken } from "~/lib/database/admin-auth";
 import {
   BUG_REPORT_STATUSES,
@@ -25,7 +26,7 @@ export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   const statusesResult = parseStatuses(url.searchParams.getAll("status"));
   if (statusesResult.error) {
-    return Response.json({ error: statusesResult.error }, { status: 400 });
+    return privateJson({ error: statusesResult.error }, { status: 400 });
   }
 
   const limit = parseIntegerParam(url.searchParams.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT);
@@ -38,7 +39,7 @@ export async function loader({ request }: { request: Request }) {
     offset,
   });
 
-  return Response.json({ reports: rows, count, limit, offset });
+  return privateJson({ reports: rows, count, limit, offset });
 }
 
 export async function action({ request }: { request: Request }) {
@@ -48,42 +49,40 @@ export async function action({ request }: { request: Request }) {
 
   requireAdminToken(request);
 
-  let body: PatchBody;
-  try {
-    body = (await request.json()) as PatchBody;
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
+  const body = (await readJsonObject(request)) as PatchBody | null;
+  if (!body) {
+    return privateJson({ error: "invalid_json" }, { status: 400 });
   }
 
   const id = typeof body.id === "string" ? body.id.trim() : "";
   const hasStatus = Object.hasOwn(body, "status");
   const hasNotes = Object.hasOwn(body, "notes");
   if (!id || (!hasStatus && !hasNotes)) {
-    return Response.json({ error: "invalid_request" }, { status: 400 });
+    return privateJson({ error: "invalid_request" }, { status: 400 });
   }
 
   const data: { status?: BugReportStatus; notes?: string | null } = {};
   if (hasStatus) {
     const status = typeof body.status === "string" ? normalizeStatus(body.status) : null;
     if (!status) {
-      return Response.json({ error: "invalid_status" }, { status: 400 });
+      return privateJson({ error: "invalid_status" }, { status: 400 });
     }
     data.status = status;
   }
 
   if (hasNotes) {
     if (body.notes !== null && typeof body.notes !== "string") {
-      return Response.json({ error: "invalid_notes" }, { status: 400 });
+      return privateJson({ error: "invalid_notes" }, { status: 400 });
     }
     data.notes = body.notes;
   }
 
   const report = await updateBugReport(id, data);
   if (!report) {
-    return Response.json({ error: "not_found" }, { status: 404 });
+    return privateJson({ error: "not_found" }, { status: 404 });
   }
 
-  return Response.json(report);
+  return privateJson(report);
 }
 
 function parseStatuses(values: string[]): { statuses: BugReportStatus[]; error?: string } {
@@ -115,12 +114,12 @@ function parseIntegerParam(
 ): number {
   if (value == null) return fallback;
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < min) return fallback;
+  if (!Number.isSafeInteger(parsed) || parsed < min) return fallback;
   return Math.min(parsed, max);
 }
 
 function methodNotAllowed(): Response {
-  return Response.json(
+  return privateJson(
     { error: "method_not_allowed" },
     { status: 405, headers: { Allow: "GET, PATCH" } },
   );

@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { getSessionFromRequest } from "~/lib/database/auth-middleware";
 import {
   getCurrentReadingAgentLease,
@@ -30,12 +31,12 @@ function serializeUsage(usage: ReadingAgentUsageRow | null) {
 
 async function loadStatus(request: Request): Promise<Response> {
   const session = await getSessionFromRequest(request);
-  if (!session) return Response.json({ error: "auth_required" }, { status: 401 });
+  if (!session) return privateJson({ error: "auth_required" }, { status: 401 });
 
   const gatewayReady = gatewayConfigured();
   const schema = await getReadingAgentSchemaHealth();
   if (!schema.ok) {
-    return Response.json({
+    return privateJson({
       gatewayConfigured: gatewayReady,
       schema,
       lease: null,
@@ -50,7 +51,7 @@ async function loadStatus(request: Request): Promise<Response> {
     listRecentReadingIngestUnits({ userId: session.userId, bookId }),
     getLatestReadingAgentUsage(session.userId),
   ]);
-  return Response.json({
+  return privateJson({
     gatewayConfigured: gatewayReady,
     schema,
     lease,
@@ -78,14 +79,14 @@ async function withStatusTimeout<T>(operation: () => Promise<T>): Promise<T> {
 
 export async function loader({ request }: { request: Request }): Promise<Response> {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   try {
     return await withStatusTimeout(() => loadStatus(request));
   } catch (error) {
     if (error instanceof ReadingAgentStatusTimeoutError) {
-      return Response.json({ error: "status_timeout" }, { status: 504 });
+      return privateJson({ error: "status_timeout" }, { status: 504 });
     }
     throw error;
   }

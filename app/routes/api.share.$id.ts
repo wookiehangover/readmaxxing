@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import { get } from "@vercel/blob";
 import { getBookByIdForUser, type BookRow } from "~/lib/database/book/book";
 import {
@@ -24,7 +25,7 @@ async function getSharedBook(shareLink: ShareLinkRow): Promise<BookRow | null> {
 
 async function streamSharedFile(shareLink: ShareLinkRow, book: BookRow) {
   if (!book.fileBlobUrl) {
-    return Response.json({ error: "No file uploaded for this book" }, { status: 404 });
+    return privateJson({ error: "No file uploaded for this book" }, { status: 404 });
   }
 
   if (useLocalFileStorage()) {
@@ -34,7 +35,7 @@ async function streamSharedFile(shareLink: ShareLinkRow, book: BookRow) {
       type: "file",
     });
     if (!file) {
-      return Response.json({ error: "No file uploaded for this book" }, { status: 404 });
+      return privateJson({ error: "No file uploaded for this book" }, { status: 404 });
     }
     return new Response(new Uint8Array(file.data), {
       headers: {
@@ -47,11 +48,11 @@ async function streamSharedFile(shareLink: ShareLinkRow, book: BookRow) {
 
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token) {
-    return Response.json({ error: "Blob storage is not configured" }, { status: 500 });
+    return privateJson({ error: "Blob storage is not configured" }, { status: 500 });
   }
   const result = await get(book.fileBlobUrl, { access: "private", token });
   if (!result || result.statusCode !== 200 || !result.stream) {
-    return Response.json({ error: "Failed to retrieve file from blob storage" }, { status: 502 });
+    return privateJson({ error: "Failed to retrieve file from blob storage" }, { status: 502 });
   }
 
   return new Response(result.stream, {
@@ -66,54 +67,54 @@ async function streamSharedFile(shareLink: ShareLinkRow, book: BookRow) {
 
 export async function loader({ request, params }: { request: Request; params: { id: string } }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const shareLink = await getShareLink(params.id);
   if (!shareLink) {
-    return Response.json({ error: "Share link not found" }, { status: 404 });
+    return privateJson({ error: "Share link not found" }, { status: 404 });
   }
   if (isExpired(shareLink)) {
-    return Response.json({ error: "Share link expired" }, { status: 410 });
+    return privateJson({ error: "Share link expired" }, { status: 410 });
   }
 
   const url = new URL(request.url);
   const downloadToken = url.searchParams.get("download");
   if (downloadToken) {
     if (!verifyDownloadToken(downloadToken, shareLink)) {
-      return Response.json({ error: "Invalid download token" }, { status: 403 });
+      return privateJson({ error: "Invalid download token" }, { status: 403 });
     }
 
     const book = await getSharedBook(shareLink);
     if (!book) {
-      return Response.json({ error: "Book not found" }, { status: 404 });
+      return privateJson({ error: "Book not found" }, { status: 404 });
     }
     return streamSharedFile(shareLink, book);
   }
 
   if (isExhausted(shareLink)) {
-    return Response.json({ error: "Share link exhausted" }, { status: 410 });
+    return privateJson({ error: "Share link exhausted" }, { status: 410 });
   }
 
   const book = await getSharedBook(shareLink);
   if (!book) {
-    return Response.json({ error: "Book not found" }, { status: 404 });
+    return privateJson({ error: "Book not found" }, { status: 404 });
   }
   if (!book.fileBlobUrl) {
-    return Response.json({ error: "No file uploaded for this book" }, { status: 404 });
+    return privateJson({ error: "No file uploaded for this book" }, { status: 404 });
   }
 
   const incrementedShareLink = await incrementUseCount(shareLink.id);
   if (!incrementedShareLink) {
-    return Response.json({ error: "Share link exhausted" }, { status: 410 });
+    return privateJson({ error: "Share link exhausted" }, { status: 410 });
   }
 
   const fileToken = signDownloadToken(incrementedShareLink.id, incrementedShareLink.useCount);
   if (!fileToken) {
-    return Response.json({ error: "Download signing is not configured" }, { status: 500 });
+    return privateJson({ error: "Download signing is not configured" }, { status: 500 });
   }
 
-  return Response.json({
+  return privateJson({
     book: {
       title: book.title,
       author: book.author,

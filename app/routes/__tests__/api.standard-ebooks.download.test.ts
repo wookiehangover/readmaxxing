@@ -75,9 +75,45 @@ function makeRequest(path?: string): Request {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  vi.stubEnv("STANDARD_EBOOKS_CATALOG_URL", "");
 });
 
 describe("loader", () => {
+  const path = "/ebooks/jane-austen/pride-and-prejudice";
+  const download = () => loader({ request: makeRequest(path), params: {} } as any);
+
+  it("rejects verification pages even with a successful status", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("Are you human?", { headers: { "Content-Type": "application/xhtml+xml" } }),
+    );
+    await expect(download()).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("downloads the catalog edition without contacting Standard Ebooks", async () => {
+    const base = "https://books.example.org/standard-ebooks/";
+    vi.stubEnv("STANDARD_EBOOKS_CATALOG_URL", base + "catalog.json");
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json([
+          {
+            title: "Pride and Prejudice",
+            author: "Jane Austen",
+            urlPath: path,
+            coverUrl: null,
+            epubUrl: base + "book.epub",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        new Response("book", { headers: { "Content-Type": "application/epub+zip" } }),
+      );
+    expect(await (await download()).text()).toBe("book");
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      base + "catalog.json",
+      base + "book.epub",
+    ]);
+  });
+
   it("returns 400 when path is missing", async () => {
     await expect(loader({ request: makeRequest(), params: {} } as any)).rejects.toSatisfy(
       (r: Response) => r.status === 400,
@@ -100,7 +136,9 @@ describe("loader", () => {
 
   it("fetches from standardebooks.org for a valid path", async () => {
     const epub = new ArrayBuffer(8);
-    fetchMock.mockResolvedValue(new Response(epub, { status: 200 }));
+    fetchMock.mockResolvedValue(
+      new Response(epub, { headers: { "Content-Type": "application/epub+zip" } }),
+    );
 
     const response = await loader({
       request: makeRequest("/ebooks/jane-austen/pride-and-prejudice"),

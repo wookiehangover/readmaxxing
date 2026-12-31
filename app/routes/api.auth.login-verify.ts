@@ -1,3 +1,4 @@
+import { privateJson, readJsonObject } from "~/lib/private-json";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { getRpId, getRpOrigin, SESSION_MAX_AGE_SECONDS } from "~/lib/auth-config";
@@ -18,30 +19,41 @@ interface LoginVerifyBody {
 
 export async function action({ request }: { request: Request }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
-  const body = (await request.json()) as LoginVerifyBody;
+  const body = (await readJsonObject(request)) as LoginVerifyBody | null;
+  if (!body) {
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
+  }
   const { challengeId, response } = body;
 
-  if (!challengeId || !response) {
-    return Response.json({ error: "Missing required fields" }, { status: 400 });
+  if (
+    typeof challengeId !== "string" ||
+    !challengeId.trim() ||
+    typeof response?.id !== "string" ||
+    !response.id.trim()
+  ) {
+    return privateJson({ error: "Missing required fields" }, { status: 400 });
   }
 
   const challengeRow = await getChallenge(challengeId);
   if (!challengeRow) {
-    return Response.json({ error: "Challenge not found or expired" }, { status: 400 });
+    return privateJson({ error: "Challenge not found or expired" }, { status: 400 });
   }
 
   await deleteChallenge(challengeId);
 
   const passkey = await getPasskeyById(response.id);
   if (!passkey) {
-    return Response.json({ error: "Passkey not found" }, { status: 400 });
+    return privateJson({ error: "Passkey not found" }, { status: 400 });
   }
 
   let verification;
@@ -61,11 +73,11 @@ export async function action({ request }: { request: Request }) {
       },
     });
   } catch (err) {
-    return Response.json({ error: "Verification failed", detail: String(err) }, { status: 400 });
+    return privateJson({ error: "Verification failed", detail: String(err) }, { status: 400 });
   }
 
   if (!verification.verified) {
-    return Response.json({ error: "Authentication not verified" }, { status: 400 });
+    return privateJson({ error: "Authentication not verified" }, { status: 400 });
   }
 
   await updatePasskeyCounter(passkey.id, verification.authenticationInfo.newCounter);
@@ -74,7 +86,7 @@ export async function action({ request }: { request: Request }) {
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
   const session = await createSession(passkey.userId, expiresAt);
   if (!session) {
-    return Response.json({ error: "Failed to create session" }, { status: 500 });
+    return privateJson({ error: "Failed to create session" }, { status: 500 });
   }
 
   const user = await getUser(passkey.userId);
@@ -82,7 +94,7 @@ export async function action({ request }: { request: Request }) {
   const headers = new Headers();
   setSessionCookie(headers, session.id);
 
-  return Response.json(
+  return privateJson(
     {
       verified: true,
       user: user ? { id: user.id, displayName: user.displayName } : null,

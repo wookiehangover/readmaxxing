@@ -1,13 +1,17 @@
+import { privateJson } from "~/lib/private-json";
 import { getSessionFromRequest, clearSessionCookie } from "~/lib/database/auth-middleware";
 import { deleteSession } from "~/lib/database/auth/session";
 
 export async function action({ request }: { request: Request }) {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
   const headers = new Headers();
@@ -28,5 +32,5 @@ export async function action({ request }: { request: Request }) {
 
   clearSessionCookie(headers);
 
-  return Response.json({ success: true }, { headers });
+  return privateJson({ success: true }, { headers });
 }

@@ -11,6 +11,38 @@ const book: BookMeta = {
 };
 
 describe("reading routes", () => {
+  it.each([
+    "a/b",
+    "a?b",
+    "a#b",
+    "a%b",
+    "a%2Fb",
+    "a+b",
+    "a\\b",
+    "日本語",
+    "📚",
+    "e\u0301",
+    " leading",
+    "a\nb",
+  ])("round trips %j through a browser URL", (id) => {
+    const target = new URL(getBookReadingPath(id), "https://reader.test");
+    expect(getReadingBookId(target.pathname)).toBe(id);
+  });
+  it.each([
+    "/books",
+    "/books/",
+    "/books//id",
+    "/books/id//",
+    "/other/books/id",
+    "/books/%",
+    "/books/%C3",
+  ])("rejects invalid book path %s", (path) => {
+    expect(getReadingBookId(path)).toBeNull();
+  });
+  it("allows a trailing slash after an encoded ID", () => {
+    expect(getReadingBookId("/books/a%2Fb/")).toBe("a/b");
+  });
+
   it("builds and matches the single-book reading URL", () => {
     const path = getBookReadingPath(book.id);
     expect(path).toBe("/books/book%201");

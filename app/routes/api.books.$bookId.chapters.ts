@@ -1,3 +1,4 @@
+import { privateJson } from "~/lib/private-json";
 import type { BookChapter } from "~/lib/epub/epub-text-extract";
 import { requireAuth } from "~/lib/database/auth-middleware";
 import { getBookByIdForUser } from "~/lib/database/book/book";
@@ -29,11 +30,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
 function hasValidChapterIndex(value: unknown): value is BookChapter {
@@ -136,41 +137,44 @@ export async function action({
   params: { bookId: string };
 }) {
   if (request.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return privateJson(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "POST" } },
+    );
   }
 
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Sync not configured" }, { status: 503 });
+    return privateJson({ error: "Sync not configured" }, { status: 503 });
   }
 
   const { userId } = await requireAuth(request);
 
   const bookId = params.bookId;
   if (!bookId) {
-    return Response.json({ error: "bookId is required" }, { status: 400 });
+    return privateJson({ error: "bookId is required" }, { status: 400 });
   }
 
   const book = await getBookByIdForUser(bookId, userId);
   if (!book) {
-    return Response.json({ error: "Book not found" }, { status: 404 });
+    return privateJson({ error: "Book not found" }, { status: 404 });
   }
 
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return privateJson({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const parsed = parseUploadBody(rawBody);
   if ("error" in parsed) {
-    return Response.json({ error: parsed.error }, { status: 400 });
+    return privateJson({ error: parsed.error }, { status: 400 });
   }
 
   if (parsed.kind === "legacy") {
     const row = await upsertBookChapters(userId, bookId, parsed.body.chapters);
 
-    return Response.json({
+    return privateJson({
       ok: true,
       bookId,
       chapterCount: chapterCount(row?.chapters),
@@ -188,7 +192,7 @@ export async function action({
         : await mergeBookChapters(userId, bookId, body.uploadId, body.chapters);
   } catch (err) {
     if (isChapterUploadSessionMismatchError(err)) {
-      return Response.json(
+      return privateJson(
         { error: "Upload session superseded; restart from chunk 0" },
         { status: 409 },
       );
@@ -196,7 +200,7 @@ export async function action({
     throw err;
   }
 
-  return Response.json({
+  return privateJson({
     ok: true,
     bookId,
     uploadId: body.uploadId,

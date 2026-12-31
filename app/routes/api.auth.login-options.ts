@@ -1,10 +1,11 @@
+import { privateJson } from "~/lib/private-json";
 import { generateAuthenticationOptions } from "@simplewebauthn/server";
 import { getRpId, CHALLENGE_TTL_SECONDS } from "~/lib/auth-config";
 import { saveChallenge } from "~/lib/database/auth/challenge";
 
 export async function loader() {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "Auth not configured" }, { status: 503 });
+    return privateJson({ error: "Auth not configured" }, { status: 503 });
   }
 
   const options = await generateAuthenticationOptions({
@@ -20,7 +21,7 @@ export async function loader() {
     expiresAt,
   });
 
-  return Response.json({
+  return privateJson({
     options,
     challengeId: challengeRow?.id ?? null,
   });
