@@ -1,3 +1,4 @@
+import { KoreaderBookAction } from "~/components/workspace/koreader-transfer";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import {
   MessageSquare,
@@ -369,6 +370,7 @@ function LibraryBook({
               Sync
             </DropdownMenuItem>
           )}
+          <KoreaderBookAction bookId={book.id} />
           <DropdownMenuItem variant="destructive" onClick={() => handleDeleteBook(book.id)}>
             <Trash2 className="size-4" />
             Delete
