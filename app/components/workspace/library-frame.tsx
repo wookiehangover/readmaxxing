@@ -9,7 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { Bug, Upload, Usb } from "lucide-react";
 import { useNavigate } from "react-router";
-import { KoreaderContext, KoreaderTransfer } from "./koreader-transfer";
+import { KoreaderContext } from "./koreader-transfer";
 import { AppNavigation } from "~/components/app-navigation";
 import { AppTabBar } from "~/components/mobile-nav/app-tab-bar";
 import { BugReportDialog } from "~/components/bug-report-dialog";
@@ -22,6 +22,7 @@ import {
   ActionMenuSeparator,
   ActionMenuTrigger,
 } from "~/components/ui/action-menu";
+import { useDeviceTransfer } from "~/hooks/use-device-transfer";
 import { useIsMobile } from "~/hooks/use-mobile";
 import { getBookReadingPath } from "~/lib/reading-route";
 import { useAppStore } from "~/lib/themis/provider";
@@ -47,8 +48,7 @@ export function LibraryFrame({ children, fileInputRef, onFileInput }: LibraryFra
   const books = store.booksSelectors.selectAllBooks.useValue();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null);
-  const [transfer, setTransfer] = useState<string | null | undefined>(undefined);
+  const { openTransfer, transferDialog } = useDeviceTransfer();
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [headerControlsElement, setHeaderControlsElement] = useState<HTMLDivElement | null>(null);
   const lastOpenedMap = store.workspaceRestoreSelectors.selectLastOpenedMap.useValue();
@@ -66,7 +66,7 @@ export function LibraryFrame({ children, fileInputRef, onFileInput }: LibraryFra
           <ActionMenuItem icon={<Upload />} onClick={() => fileInputRef.current?.click()}>
             Upload book
           </ActionMenuItem>
-          <ActionMenuItem icon={<Usb />} onClick={() => setTransfer(null)}>
+          <ActionMenuItem icon={<Usb />} onClick={() => openTransfer(null)}>
             Sync to device
           </ActionMenuItem>
           <ActionMenuItem icon={<Bug />} onClick={() => setBugReportOpen(true)}>
@@ -125,16 +125,9 @@ export function LibraryFrame({ children, fileInputRef, onFileInput }: LibraryFra
           onChange={onFileInput}
         />
         <div className="min-h-0 flex-1">
-          <KoreaderContext.Provider value={setTransfer}>{children}</KoreaderContext.Provider>
+          <KoreaderContext.Provider value={openTransfer}>{children}</KoreaderContext.Provider>
         </div>
-        {transfer !== undefined && (
-          <KoreaderTransfer
-            folder={folder}
-            onFolderChange={setFolder}
-            initialId={transfer}
-            close={() => setTransfer(undefined)}
-          />
-        )}
+        {transferDialog}
         {isMobile ? <AppTabBar /> : null}
         <BugReportDialog open={bugReportOpen} onOpenChange={setBugReportOpen} hideTrigger />
       </div>
