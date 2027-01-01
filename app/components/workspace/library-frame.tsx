@@ -67,7 +67,7 @@ export function LibraryFrame({ children, fileInputRef, onFileInput }: LibraryFra
             Upload book
           </ActionMenuItem>
           <ActionMenuItem icon={<Usb />} onClick={() => setTransfer(null)}>
-            Send to KOReader
+            Sync to device
           </ActionMenuItem>
           <ActionMenuItem icon={<Bug />} onClick={() => setBugReportOpen(true)}>
             Bug report

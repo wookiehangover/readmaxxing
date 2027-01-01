@@ -29,7 +29,7 @@ export function KoreaderBookAction({ bookId }: { bookId: string }) {
   return (
     <DropdownMenuItem onClick={() => open(bookId)}>
       <Usb />
-      Send to KOReader
+      Sync to device
     </DropdownMenuItem>
   );
 }
@@ -111,12 +111,10 @@ export function KoreaderTransfer({
     >
       <DialogContent showCloseButton={!busy} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Send to KOReader</DialogTitle>
-          <DialogDescription>
-            {supported
-              ? "Connect your reader by USB and choose its books folder. On Kindle, choose documents. New books go in the Readmaxxing subfolder. Existing files and notes stay untouched."
-              : "Open Readmaxxing in desktop Chrome or Edge over HTTPS to send books by USB."}
-          </DialogDescription>
+          <DialogTitle>Sync to device</DialogTitle>
+          {!supported && (
+            <DialogDescription>Device sync unavailable in this browser.</DialogDescription>
+          )}
         </DialogHeader>
         {supported && (
           <>
@@ -126,7 +124,7 @@ export function KoreaderTransfer({
                   ? folder.name.toLowerCase() === "readmaxxing"
                     ? folder.name
                     : `${folder.name}/Readmaxxing`
-                  : "No folder selected"}
+                  : null}
               </span>
               <Button disabled={busy} variant="outline" size="sm" onClick={connect}>
                 <FolderOpen data-icon="inline-start" />
@@ -135,7 +133,7 @@ export function KoreaderTransfer({
             </div>
             {!progress && (
               <FieldSet className="min-w-0 gap-2">
-                <FieldLegend className="sr-only">Books to send</FieldLegend>
+                <FieldLegend className="sr-only">Books to sync</FieldLegend>
                 <div className="flex items-center justify-between">
                   <span>
                     {selected.length} of {books.length} selected
@@ -193,10 +191,6 @@ export function KoreaderTransfer({
                     </label>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Identical files in the destination are skipped. Missing cloud books download
-                  first. Keep this tab open until copying finishes.
-                </p>
               </FieldSet>
             )}
             {progress && (
@@ -263,7 +257,7 @@ export function KoreaderTransfer({
                     Cancel
                   </Button>
                   <Button disabled={!folder || !selected.length} onClick={send}>
-                    Send {selected.length} {selected.length === 1 ? "book" : "books"}
+                    Sync {selected.length} {selected.length === 1 ? "book" : "books"}
                   </Button>
                 </>
               )}

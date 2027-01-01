@@ -296,7 +296,7 @@ describe("LibraryFrame", () => {
   });
 });
 
-describe("Send to KOReader", () => {
+describe("Sync to device", () => {
   it.each([true, false])(
     "initializes the selection from the entry point (single book %s)",
     async (single) => {
@@ -312,18 +312,22 @@ describe("Send to KOReader", () => {
       }));
       const { container } = renderFrame("/library", <KoreaderBookAction bookId="second" />);
       const triggers = Array.from(container.querySelectorAll("button")).filter(
-        (el) => el.textContent === "Send to KOReader",
+        (el) => el.textContent === "Sync to device",
       );
       const button = (text: string) =>
         Array.from(document.querySelectorAll("button")).find((el) => el.textContent === text)!;
       await act(async () => triggers[single ? 1 : 0]!.click());
       expect(document.body.textContent).toContain(single ? "1 of 2 selected" : "2 of 2 selected");
-      const sendLabel = single ? "Send 1 book" : "Send 2 books";
-      expect(button(sendLabel).disabled).toBe(true);
+      expect(document.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
+        "Sync to device",
+      );
+      expect(document.querySelector('[data-slot="dialog-description"]')).toBeNull();
+      const syncLabel = single ? "Sync 1 book" : "Sync 2 books";
+      expect(button(syncLabel).disabled).toBe(true);
       await act(async () => button("Choose folder").click());
       expect(picker).toHaveBeenCalledWith({ id: "koreader", mode: "readwrite" });
       expect(mocks.dispatch).not.toHaveBeenCalled();
-      await act(async () => button(sendLabel).click());
+      await act(async () => button(syncLabel).click());
       const request = mocks.dispatch.mock.calls[0]![0].payload[0];
       expect(request.books).toEqual(single ? [mocks.books[1]] : mocks.books);
       expect(request.folder).toBe(folder);
