@@ -14,6 +14,7 @@ import {
   Share2,
   TableOfContents,
   Type,
+  Usb,
   Zap,
   ClipboardCopyIcon,
   History,
@@ -41,6 +42,7 @@ import {
   ActionMenuTrigger,
   GlassMenuTree,
 } from "~/components/ui/action-menu";
+import { useDeviceTransfer } from "~/hooks/use-device-transfer";
 import { useAuth } from "~/lib/context/auth-context";
 import type { TocEntry } from "~/lib/context/reader-context";
 import { useOptionalWorkspace } from "~/lib/context/workspace-context";
@@ -290,7 +292,14 @@ function ReaderActionItems({
   bookmarksLoaded = true,
   isAuthenticated,
   onShare,
-}: ReaderActionsMenuProps & { isAuthenticated: boolean; onShare: () => void }) {
+  onAddPhotos,
+  onSyncDevice,
+}: ReaderActionsMenuProps & {
+  onAddPhotos: () => void;
+  onSyncDevice: (id: string) => void;
+  isAuthenticated: boolean;
+  onShare: () => void;
+}) {
   const BookmarkIcon = isBookmarked ? BookmarkCheck : Bookmark;
 
   return (
@@ -308,6 +317,11 @@ function ReaderActionItems({
           Copy chapter
         </ActionMenuItem>
       )}
+      {book && (
+        <ActionMenuItem icon={<Camera className="size-4" />} onClick={onAddPhotos}>
+          Add photos
+        </ActionMenuItem>
+      )}
       {isAuthenticated && book && (
         <ActionMenuItem icon={<Share2 className="size-4" />} onClick={onShare}>
           Share
@@ -323,6 +337,11 @@ function ReaderActionItems({
           Sync to furthest page
         </ActionMenuItem>
       ) : null}
+      {book && (
+        <ActionMenuItem icon={<Usb className="size-4" />} onClick={() => onSyncDevice(book.id)}>
+          Sync to device
+        </ActionMenuItem>
+      )}
       {onDownload ? (
         <ActionMenuItem
           icon={<Download className="size-4" />}
@@ -376,6 +395,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
   const registeredChatActions = useReadingChatMenuActions();
   const chatActions = registeredChatActions?.bookId === book?.id ? registeredChatActions : null;
   const { activeTab, mobile, setActiveTab } = useReadingRail();
+  const { openTransfer, transferDialog } = useDeviceTransfer();
   const addPhotosRef = useRef<AddPhotosHandle>(null);
   const [printedPagesOpen, setPrintedPagesOpen] = useState(false);
   const hasActions = Boolean(
@@ -383,7 +403,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
     props.onBookmarkPage ||
     props.onCopyPageAsMarkdown ||
     props.onOpenSpeedread ||
-    (isAuthenticated && book),
+    book,
   );
 
   useEffect(() => {
@@ -420,6 +440,8 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
                     {...props}
                     isAuthenticated={isAuthenticated}
                     onShare={handleShare}
+                    onAddPhotos={() => addPhotosRef.current?.choosePhotos()}
+                    onSyncDevice={openTransfer}
                   />
                 </ActionMenuSubContent>
               </ActionMenuSub>
@@ -457,14 +479,6 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
                 onClick={() => setPrintedPagesOpen(true)}
               >
                 Printed pages
-              </ActionMenuItem>
-            ) : null}
-            {book ? (
-              <ActionMenuItem
-                icon={<Camera className="size-4" />}
-                onClick={() => addPhotosRef.current?.choosePhotos()}
-              >
-                Add photos
               </ActionMenuItem>
             ) : null}
           </ActionMenuGroup>
@@ -543,6 +557,7 @@ export function ReaderSettingsMenu(props: ReaderSettingsMenuProps) {
           ) : null}
         </ActionMenuContent>
       </ActionMenu>
+      {transferDialog}
       {book ? <AddPhotos ref={addPhotosRef} bookId={book.id} /> : null}
       {book && printedPagesOpen ? (
         <PrintedPagesDialog bookId={book.id} onClose={() => setPrintedPagesOpen(false)} />

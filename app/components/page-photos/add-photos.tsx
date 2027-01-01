@@ -1,10 +1,9 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
-import { Camera, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PhotoImportCard } from "~/components/page-photos/photo-import-card";
 import { useReadingRail } from "~/components/reading-shell/reading-rail-context";
-import { ReadingRailMenuPortal } from "~/components/reading-shell/reading-rail-menu-portal";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "~/components/ui/dialog";
 import { usePhotoImport } from "~/hooks/use-photo-import";
@@ -28,7 +27,7 @@ export function AddPhotos({ bookId, ref }: { bookId: string; ref: Ref<AddPhotosH
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const { activeTab, setActiveTab } = useReadingRail();
+  const { setActiveTab } = useReadingRail();
   const [closed, setClosed] = useState(false);
   const { items, anchors, saving, addFiles, removeItem, retryItem, updateItem, reset, save } =
     usePhotoImport(bookId);
@@ -72,20 +71,6 @@ export function AddPhotos({ bookId, ref }: { bookId: string; ref: Ref<AddPhotosH
 
   return (
     <>
-      {activeTab === "Notes" ? (
-        <ReadingRailMenuPortal>
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Add photos of your pages or notes"
-            aria-label="Add photos"
-            className="order-first"
-            onClick={choosePhotos}
-          >
-            <Camera className="size-4" />
-          </Button>
-        </ReadingRailMenuPortal>
-      ) : null}
       <input
         ref={inputRef}
         type="file"

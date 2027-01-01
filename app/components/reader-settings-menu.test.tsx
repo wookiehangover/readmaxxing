@@ -1,4 +1,11 @@
-vi.mock("~/components/page-photos/add-photos", () => ({ AddPhotos: () => null }));
+import { bookAdded } from "~/lib/themis/books/books-slice";
+const choosePhotos = vi.hoisted(() => vi.fn());
+vi.mock("~/components/page-photos/add-photos", () => ({
+  AddPhotos: ({ ref }: { ref: React.Ref<{ choosePhotos: () => void }> }) => {
+    React.useImperativeHandle(ref, () => ({ choosePhotos }));
+    return null;
+  },
+}));
 vi.mock("~/lib/themis/provider", () => ({ useAppStore: () => railStore }));
 import { createAppStore } from "~/lib/themis/store";
 import type { ReadingRailTab } from "~/lib/themis/reading-rail/reading-rail-types";
@@ -188,7 +195,7 @@ function renderMenu({
                     title: "Book",
                     author: "Author",
                     coverImage: null,
-                    format: "epub",
+                    format: isPdf ? "pdf" : "epub",
                     remoteFileUrl,
                   }
             }
@@ -229,6 +236,8 @@ afterEach(() => {
   root = null;
   container = null;
   railStore.dispose();
+  vi.unstubAllGlobals();
+  choosePhotos.mockClear();
 });
 
 describe("ReaderSettingsMenu", () => {
@@ -252,6 +261,39 @@ describe("ReaderSettingsMenu", () => {
     expect(navigate).toHaveBeenNthCalledWith(1, "/library");
     expect(navigate).toHaveBeenNthCalledWith(2, "/settings");
   });
+
+  it.each([true, false])(
+    "opens device sync and photo import inside Actions (PDF %s)",
+    async (isPdf) => {
+      auth.isAuthenticated = false;
+      vi.stubGlobal("showDirectoryPicker", vi.fn());
+      railStore.dispatch(
+        bookAdded({
+          id: "book-1",
+          title: "Current title",
+          author: "Author",
+          format: isPdf ? "pdf" : "epub",
+          coverImage: null,
+        }),
+      );
+      const rendered = renderMenu({ isPdf });
+      const items = Array.from(
+        rendered.container.querySelectorAll<HTMLElement>("[role='menuitem']"),
+      );
+      const download = items.find((item) => item.textContent?.trim() === "Download")!;
+      for (const label of ["Add photos", "Sync to device"]) {
+        const matches = items.filter((item) => item.textContent?.trim() === label);
+        expect(matches).toHaveLength(1);
+        expect(matches[0].parentElement).toBe(download.parentElement);
+        await act(async () => matches[0].click());
+      }
+      expect(choosePhotos).toHaveBeenCalledOnce();
+      const dialog = document.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain("Current title");
+      expect(dialog.textContent).toContain("Sync 1 book");
+      expect(dialog.querySelector('input[type="search"]')).toBeNull();
+    },
+  );
 
   it("shows Share at the top level for signed-in users and opens the share dialog", () => {
     const rendered = renderMenu({ remoteFileUrl: "https://example.com/book.epub" });
@@ -436,6 +478,8 @@ describe("ReaderSettingsMenu", () => {
     expect(rendered.container.textContent).not.toContain("Review");
     expect(rendered.container.textContent).not.toContain("Actions");
     expect(rendered.container.textContent).not.toContain("Share");
+    expect(rendered.container.textContent).not.toContain("Sync to device");
+    expect(rendered.container.textContent).not.toContain("Add photos");
     expect(rendered.container.textContent).not.toContain("Sync to furthest page");
     expect(rendered.container.textContent).not.toContain("Bookmark page");
   });

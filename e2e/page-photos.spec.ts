@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   bookPageReading,
   notesReading,
@@ -78,18 +78,33 @@ for (const mobile of [false, true]) {
     await page.getByRole("tab", { name: "Notes", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Add to notebook" });
     const cards = dialog.getByTestId("photo-import-card");
-    const addPhoto = async (button: string, name: string, buffer: Buffer) => {
+    const addPhoto = async (button: Locator, name: string, buffer: Buffer) => {
       const chooser = page.waitForEvent("filechooser");
-      await page.getByRole("button", { name: button, exact: true }).click();
+      await button.click();
       await (await chooser).setFiles({ name, mimeType: "image/jpeg", buffer });
     };
-    await addPhoto("Add photos", "page-2.jpg", bookPage);
+    await expect(page.getByRole("button", { name: "Add photos", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Reader menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Actions", exact: true }).click();
+    await addPhoto(
+      page.getByRole("menuitem", { name: "Add photos", exact: true }),
+      "page-2.jpg",
+      bookPage,
+    );
     await expect(cards.nth(0).getByText("Reserving judgements is a matter")).toBeVisible();
-    await addPhoto("More photos", "notes.jpg", notes);
+    await addPhoto(
+      dialog.getByRole("button", { name: "More photos", exact: true }),
+      "notes.jpg",
+      notes,
+    );
     await expect(
       cards.nth(1).getByRole("textbox", { name: "Notes from this photo" }),
     ).toBeVisible();
-    await addPhoto("More photos", "other-book.jpg", bookPage);
+    await addPhoto(
+      dialog.getByRole("button", { name: "More photos", exact: true }),
+      "other-book.jpg",
+      bookPage,
+    );
     await expect(cards.nth(2).getByRole("alert")).toBeVisible();
     await expect(cards.nth(0).getByText("Not found in the book", { exact: false })).toHaveCount(0);
     await expect(cards.nth(0).getByLabel("Printed page")).toHaveValue("2");
@@ -243,6 +258,7 @@ test("photos added away from Notes keep earlier notes and every photo", async ({
   await page.getByRole("tab", { name: "Discuss", exact: true }).click();
 
   await page.getByRole("button", { name: "Reader menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Actions", exact: true }).click();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("menuitem", { name: "Add photos", exact: true }).click();
   await (
@@ -287,7 +303,7 @@ test.describe("on a phone", () => {
 
     const menuButton = page.getByRole("button", { name: "Reader menu", exact: true });
     await menuButton.tap();
-    await expect(page.getByRole("menuitem", { name: "Add photos", exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Actions", exact: true })).toBeVisible();
     await page.waitForTimeout(900);
     await capture(page, "phone-reader-menu");
     await page.getByRole("menuitem", { name: "Printed pages", exact: true }).tap();
@@ -298,6 +314,7 @@ test.describe("on a phone", () => {
     await expect(printedPages).toBeHidden();
 
     await menuButton.tap();
+    await page.getByRole("menuitem", { name: "Actions", exact: true }).tap();
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("menuitem", { name: "Add photos", exact: true }).tap();
     await (
@@ -351,4 +368,28 @@ test("deleting a book deletes its photos here and in sync", async ({ page }) => 
 
   await expect.poll(() => storedPhotoCount(page)).toBe(0);
   await expect.poll(() => deletedPhotos.size).toBe(2);
+});
+
+test("the reader Actions menu syncs only the current book", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await installReviewFixture(page);
+  await openGatsby(page);
+  await page.getByRole("tab", { name: "Notes", exact: true }).click();
+  const readerMenu = page.getByRole("button", { name: "Reader menu", exact: true });
+  await readerMenu.click();
+  await page.getByRole("menuitem", { name: "Actions", exact: true }).click();
+  const sync = page.getByRole("menuitem", { name: "Sync to device", exact: true });
+  await expect(sync).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Add photos", exact: true })).toBeVisible();
+  await page.screenshot({
+    path: ".intent/artifacts/page-photos/reader-actions.png",
+    animations: "disabled",
+    clip: { x: 980, y: 0, width: 460, height: 415 },
+  });
+  await sync.click();
+  const dialog = page.getByRole("dialog", { name: "Sync to device" });
+  await expect(dialog.getByText("The Great Gatsby", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("searchbox")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Sync 1 book" })).toBeDisabled();
 });
