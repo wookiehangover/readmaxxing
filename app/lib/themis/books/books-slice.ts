@@ -1,3 +1,4 @@
+import type { TransferRequest } from "~/lib/koreader/transfer";
 import {
   createCollection,
   removeItem,
@@ -54,6 +55,11 @@ export interface BooksState {
   seededDemoBookId: string | null;
   error: TaggedError | null;
 }
+
+export const sendToKoreader =
+  createAction<[request: TransferRequest, failed: (reason: string) => void]>(
+    "books/sendToKoreader",
+  );
 
 export const hydrateBooks = createAction("books/hydrate");
 export const booksHydrated = createAction<[books: BookMeta[]]>("books/hydrated");

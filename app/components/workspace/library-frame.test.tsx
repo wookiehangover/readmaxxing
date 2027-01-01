@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookMeta } from "~/lib/stores/book-store";
 
 const mocks = vi.hoisted(() => ({
+  dispatch: vi.fn(),
   isMobile: false,
   books: [] as BookMeta[],
   lastOpenedMap: new Map<string, number>(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("~/lib/themis/provider", () => ({
   useAppStore: () => ({
+    dispatch: mocks.dispatch,
     booksSelectors: { selectAllBooks: { useValue: () => mocks.books } },
     workspaceRestoreSelectors: {
       selectLastOpenedMap: { useValue: () => mocks.lastOpenedMap },
@@ -61,6 +63,7 @@ vi.mock("~/components/bug-report-dialog", () => ({
   ),
 }));
 
+import { KoreaderBookAction } from "./koreader-transfer";
 import { LibraryFrame, LibraryHeaderControls } from "~/components/workspace/library-frame";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -100,6 +103,8 @@ afterEach(() => {
   root = null;
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  mocks.dispatch.mockReset();
 });
 
 describe("LibraryFrame", () => {
@@ -289,4 +294,43 @@ describe("LibraryFrame", () => {
     act(() => recentItems[2]?.click());
     expect(container.querySelector('[data-testid="location"]')?.textContent).toBe("/books/book-6");
   });
+});
+
+describe("Send to KOReader", () => {
+  it.each([true, false])(
+    "initializes the selection from the entry point (single book %s)",
+    async (single) => {
+      const folder = { name: "documents" };
+      const picker = vi.fn().mockResolvedValue(folder);
+      vi.stubGlobal("showDirectoryPicker", picker);
+      mocks.books = ["first", "second"].map((id) => ({
+        id,
+        title: id,
+        author: "Author",
+        format: "epub",
+        coverImage: null,
+      }));
+      const { container } = renderFrame("/library", <KoreaderBookAction bookId="second" />);
+      const triggers = Array.from(container.querySelectorAll("button")).filter(
+        (el) => el.textContent === "Send to KOReader",
+      );
+      const button = (text: string) =>
+        Array.from(document.querySelectorAll("button")).find((el) => el.textContent === text)!;
+      await act(async () => triggers[single ? 1 : 0]!.click());
+      expect(document.body.textContent).toContain(single ? "1 of 2 selected" : "2 of 2 selected");
+      const sendLabel = single ? "Send 1 book" : "Send 2 books";
+      expect(button(sendLabel).disabled).toBe(true);
+      await act(async () => button("Choose folder").click());
+      expect(picker).toHaveBeenCalledWith({ id: "koreader", mode: "readwrite" });
+      expect(mocks.dispatch).not.toHaveBeenCalled();
+      await act(async () => button(sendLabel).click());
+      const request = mocks.dispatch.mock.calls[0]![0].payload[0];
+      expect(request.books).toEqual(single ? [mocks.books[1]] : mocks.books);
+      expect(request.folder).toBe(folder);
+      await act(async () =>
+        request.report({ copied: request.books.length, skipped: 0, failures: [], current: null }),
+      );
+      expect(document.body.textContent).toContain("Transfer complete");
+    },
+  );
 });

@@ -1,3 +1,4 @@
+import { KoreaderBookAction } from "~/components/workspace/koreader-transfer";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -108,6 +109,7 @@ export function BookshelfMenu({ book }: { book: BookMeta }) {
               Sync
             </DropdownMenuItem>
           )}
+          <KoreaderBookAction bookId={book.id} />
           <DropdownMenuItem variant="destructive" onClick={() => handleDeleteBook(book.id)}>
             <Trash2 />
             Delete

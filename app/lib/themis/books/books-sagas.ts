@@ -1,3 +1,4 @@
+import { sendToKoreaderSaga } from "./koreader-saga";
 import { call, put, takeEvery, takeLatest, takeLeading } from "typed-redux-saga";
 
 import { computeFileHash } from "~/lib/book-hash";
@@ -18,6 +19,7 @@ import { BookService, type BookFormat, type BookMeta } from "~/lib/stores/book-s
 import { PageAnchorService } from "~/lib/stores/page-anchor-store";
 import { evictCachedCover } from "~/lib/sw-cache";
 import {
+  sendToKoreader,
   adoptDemoBookRequested,
   bookAdded,
   bookDeleted,
@@ -421,6 +423,7 @@ export function* updateBookMetadataSaga(action: ReturnType<typeof updateBookMeta
 }
 
 export function* booksSaga() {
+  yield* takeEvery(sendToKoreader, sendToKoreaderSaga);
   yield* takeLatest(hydrateBooks, hydrateBooksSaga);
   yield* takeEvery(uploadBooksRequested, uploadBooksSaga);
   yield* takeEvery(importSharedBookRequested, importSharedBookSaga);
