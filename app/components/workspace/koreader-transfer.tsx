@@ -18,6 +18,7 @@ import {
   transferError,
   type TransferProgress,
 } from "~/lib/koreader/transfer";
+import type { BookMeta } from "~/lib/stores/book-store";
 import { sendToKoreader } from "~/lib/themis/books/books-slice";
 import { useAppStore } from "~/lib/themis/provider";
 
@@ -31,6 +32,18 @@ export function KoreaderBookAction({ bookId }: { bookId: string }) {
       <Usb />
       Sync to device
     </DropdownMenuItem>
+  );
+}
+
+function BookDetails({ book }: { book: BookMeta }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{book.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
+      </span>
+      <span className="text-xs text-muted-foreground uppercase">{book.format}</span>
+    </>
   );
 }
 
@@ -48,7 +61,7 @@ export function KoreaderTransfer({
   const store = useAppStore();
   const books = store.booksSelectors.selectAllBooks.useValue();
   const [selection, setSelection] = useState(
-    () => new Set(initialId ? [initialId] : books.map((book) => book.id)),
+    () => new Set(initialId !== null ? [initialId] : books.map((book) => book.id)),
   );
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,9 +72,12 @@ export function KoreaderTransfer({
   const [error, setError] = useState("");
   const supported = supportsUsbTransfer();
   const selected = books.filter((book) => selection.has(book.id));
-  const visible = books.filter((book) =>
-    `${book.title} ${book.author}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const visible =
+    initialId !== null
+      ? selected
+      : books.filter((book) =>
+          `${book.title} ${book.author}`.toLowerCase().includes(query.trim().toLowerCase()),
+        );
   const done = progress ? progress.copied + progress.skipped + progress.failures.length : 0;
 
   async function connect() {
@@ -131,7 +147,16 @@ export function KoreaderTransfer({
                 {folder ? "Change folder" : "Choose folder"}
               </Button>
             </div>
-            {!progress && (
+            {!progress && initialId !== null && (
+              <div className="flex min-w-0 items-center gap-3 rounded-lg border p-3">
+                {selected[0] ? (
+                  <BookDetails book={selected[0]} />
+                ) : (
+                  <span role="alert">Book unavailable</span>
+                )}
+              </div>
+            )}
+            {!progress && initialId === null && (
               <FieldSet className="min-w-0 gap-2">
                 <FieldLegend className="sr-only">Books to sync</FieldLegend>
                 <div className="flex items-center justify-between">
@@ -181,13 +206,7 @@ export function KoreaderTransfer({
                           setSelection(next);
                         }}
                       />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{book.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {book.author}
-                        </span>
-                      </span>
-                      <span className="text-xs text-muted-foreground uppercase">{book.format}</span>
+                      <BookDetails book={book} />
                     </label>
                   ))}
                 </div>
@@ -247,7 +266,7 @@ export function KoreaderTransfer({
               ) : progress ? (
                 <>
                   <Button variant="outline" onClick={() => setProgress(null)}>
-                    Back to books
+                    {initialId !== null ? "Back to book" : "Back to books"}
                   </Button>
                   <Button onClick={close}>Done</Button>
                 </>

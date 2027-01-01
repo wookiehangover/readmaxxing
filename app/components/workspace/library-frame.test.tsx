@@ -317,7 +317,17 @@ describe("Sync to device", () => {
       const button = (text: string) =>
         Array.from(document.querySelectorAll("button")).find((el) => el.textContent === text)!;
       await act(async () => triggers[single ? 1 : 0]!.click());
-      expect(document.body.textContent).toContain(single ? "1 of 2 selected" : "2 of 2 selected");
+      const dialog = document.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain("second");
+      expect(dialog.textContent?.includes("first")).toBe(!single);
+      expect(dialog.querySelectorAll('input[type="checkbox"]')).toHaveLength(single ? 0 : 2);
+      expect(Boolean(dialog.querySelector('input[type="search"]'))).toBe(!single);
+      if (single) {
+        expect(dialog.textContent).not.toContain("Select entire library");
+        expect(dialog.textContent).not.toContain("selected");
+      } else {
+        expect(dialog.textContent).toContain("2 of 2 selected");
+      }
       expect(document.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
         "Sync to device",
       );
